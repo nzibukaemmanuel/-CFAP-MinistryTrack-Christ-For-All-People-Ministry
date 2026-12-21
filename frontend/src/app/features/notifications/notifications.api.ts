@@ -1,0 +1,39 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, map, tap } from 'rxjs';
+import { ApiResponse, PageResponse } from '../../core/models/api.models';
+
+export interface AppNotification { id: string; type: string; title: string; message?: string; entityType?: string; entityId?: string; read: boolean; createdAt: string; }
+
+const unwrap = <T>() => map((r: ApiResponse<T>) => r.data);
+
+/** In-app notifications for the signed-in user. Keeps a shared unread counter for the header bell. */
+@Injectable({ providedIn: 'root' })
+export class NotificationsApi {
+  private readonly http = inject(HttpClient);
+  readonly unread = signal(0);
+
+  list(page: number, size: number, unreadOnly: boolean): Observable<PageResponse<AppNotification>> {
+    const params = new HttpParams().set('page', page).set('size', size).set('unreadOnly', unreadOnly);
+    return this.http.get<ApiResponse<PageResponse<AppNotification>>>('/api/v1/notifications', { params }).pipe(unwrap());
+  }
+  refreshCount(): void {
+    this.http.get<ApiResponse<{ count: number }>>('/api/v1/notifications/unread-count').pipe(unwrap()).subscribe({ next: c => this.unread.set(c.count), error: () => undefined });
+  }
+  markRead(id: string): Observable<AppNotification> {
+    return this.http.post<ApiResponse<AppNotification>>(`/api/v1/notifications/${id}/read`, {}).pipe(unwrap(), tap(() => this.refreshCount()));
+  }
+  markAllRead(): Observable<{ updated: number }> {
+    return this.http.post<ApiResponse<{ updated: number }>>('/api/v1/notifications/read-all', {}).pipe(unwrap(), tap(() => this.unread.set(0)));
+  }
+}
+
+/** Where a notification leads. */
+export function notificationLink(n: AppNotification): string[] | null {
+  switch (n.entityType) {
+    case 'ACTIVITY': return ['/activities', n.entityId ?? ''];
+    case 'REPORT': return ['/reports', n.entityId ?? ''];
+    case 'BUDGET': return ['/budgets'];
+    default: return null;
+  }
+}
