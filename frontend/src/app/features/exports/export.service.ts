@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
 export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
-export type ExportDataset = 'activities' | 'finance' | 'participation' | 'outreach';
+export type ExportDataset = 'activities' | 'finance' | 'participation' | 'outreach' | 'reports' | 'objectives';
 
 /** Downloads a server-generated export. The server applies all permission and scope rules and audits the download. */
 @Injectable({ providedIn: 'root' })

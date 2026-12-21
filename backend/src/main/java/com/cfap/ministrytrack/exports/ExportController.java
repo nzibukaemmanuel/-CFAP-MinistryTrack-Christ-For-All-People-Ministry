@@ -25,7 +25,7 @@ public class ExportController {
 
     public ExportController(ExportService service, ExportWriter writer) { this.service = service; this.writer = writer; }
 
-    /** datasets: activities, finance, participation, outreach. formats: csv, xlsx, pdf. */
+    /** datasets: activities, finance, participation, outreach, reports, objectives. formats: csv, xlsx, pdf. */
     @GetMapping("/{dataset}")
     @PreAuthorize("hasAuthority('EXPORT_DATA')")
     public ResponseEntity<byte[]> export(@PathVariable String dataset, @RequestParam(defaultValue = "csv") String format, @RequestParam(required = false) UUID ministryId,

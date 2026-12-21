@@ -10,6 +10,8 @@ import com.cfap.ministrytrack.finance.FinanceDtos.MinistryFinance;
 import com.cfap.ministrytrack.finance.FinanceService;
 import com.cfap.ministrytrack.outreach.OutreachDtos;
 import com.cfap.ministrytrack.outreach.OutreachService;
+import com.cfap.ministrytrack.objectives.ObjectiveService;
+import com.cfap.ministrytrack.reports.ReportService;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -33,9 +35,13 @@ public class ExportService {
     private final FinanceService finance;
     private final AttendanceService attendance;
     private final OutreachService outreach;
+    private final ObjectiveService objectives;
+    private final ReportService reports;
     private final AuditService audit;
 
-    public ExportService(ActivityService activities, FinanceService finance, AttendanceService attendance, OutreachService outreach, AuditService audit) {
+    public ExportService(ActivityService activities, FinanceService finance, AttendanceService attendance, OutreachService outreach,
+                         ObjectiveService objectives, ReportService reports, AuditService audit) {
+        this.objectives = objectives; this.reports = reports;
         this.activities = activities; this.finance = finance; this.attendance = attendance; this.outreach = outreach; this.audit = audit;
     }
 
@@ -45,6 +51,8 @@ public class ExportService {
             case "activities" -> activities(ministryId, from, to);
             case "finance" -> finance(require(ministryId));
             case "participation" -> participation(require(ministryId));
+            case "reports" -> reports(ministryId);
+            case "objectives" -> objectives(ministryId);
             case "outreach" -> outreach(ministryId, from, to);
             default -> throw new ApiException(HttpStatus.NOT_FOUND, "UNKNOWN_DATASET", "Unknown export");
         };
@@ -68,6 +76,25 @@ public class ExportService {
                     a.owner() == null ? "" : a.owner().name(), a.progressPercent() + "%"));
         }
         return new ExportTable("Activities", List.of("Ministry", "Title", "Category", "Status", "Priority", "Starts", "Ends", "Location", "Owner", "Progress"), rows);
+    }
+
+    private ExportTable reports(UUID ministryId) {
+        var page = reports.search(null, ministryId, null, false, PageRequest.of(0, MAX_ROWS, Sort.by("id")));
+        List<List<String>> rows = new ArrayList<>();
+        for (var r : page.getContent()) {
+            rows.add(List.of(s(r.ministryName()), s(r.activityTitle()), "v" + r.versionNo(), s(r.status()), r.author() == null ? "" : r.author().name(), s(r.submittedAt()), s(r.updatedAt())));
+        }
+        return new ExportTable("Activity reports", List.of("Ministry", "Activity", "Version", "Status", "Author", "Submitted", "Updated"), rows);
+    }
+
+    private ExportTable objectives(UUID ministryId) {
+        var page = objectives.search(null, null, ministryId, null, PageRequest.of(0, MAX_ROWS, Sort.by("id")));
+        List<List<String>> rows = new ArrayList<>();
+        for (var o : page.getContent()) {
+            rows.add(List.of(s(o.scope()), s(o.ministryName()), s(o.title()), s(o.status()), s(o.startDate()), s(o.endDate()),
+                    o.progressPercent() == null ? "" : String.format(java.util.Locale.ROOT, "%.0f%%", o.progressPercent()), String.valueOf(o.indicatorCount())));
+        }
+        return new ExportTable("Objectives and KPIs", List.of("Scope", "Ministry", "Objective", "Status", "Starts", "Ends", "Progress", "Indicators"), rows);
     }
 
     private ExportTable finance(UUID ministryId) {

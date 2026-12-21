@@ -7,14 +7,18 @@ import { merge } from 'rxjs';
 import { PageResponse } from '../../core/models/api.models';
 import { errorMessage } from '../../shared/util/errors';
 import { REPORT_STATUS_CLASS, REPORT_STATUS_LABEL, ReportSummary, ReportsApi } from './reports.api';
+import { ExportMenu } from '../exports/export-menu';
 
 @Component({
   selector: 'app-reports-list',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, ExportMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
-      <div><h2 class="text-2xl font-bold">Reports</h2><p class="text-sm text-muted">Activity reports you wrote or are asked to review.</p></div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 class="text-2xl font-bold">Reports</h2><p class="text-sm text-muted">Activity reports you wrote or are asked to review.</p></div>
+        <app-export-menu dataset="reports" label="reports" />
+      </div>
       <div class="card flex flex-wrap items-end gap-3 p-3">
         <div class="field"><label for="st">Status</label>
           <select id="st" class="input" [formControl]="status"><option value="">All</option>@for (s of statuses; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }</select></div>

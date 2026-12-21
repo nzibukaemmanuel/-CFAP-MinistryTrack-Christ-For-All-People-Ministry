@@ -12,16 +12,17 @@ import { errorMessage } from '../../shared/util/errors';
 import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { OBJECTIVE_STATUS_CLASS, ObjectiveDetail, ObjectiveSummary, ObjectivesApi } from './objectives.api';
 import { ObjectiveFormDialog } from './objective-dialogs';
+import { ExportMenu } from '../exports/export-menu';
 
 @Component({
   selector: 'app-objectives-list',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, ExportMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div><h2 class="text-2xl font-bold">Objectives</h2><p class="text-sm text-muted">Church-wide and ministry objectives with measurable indicators.</p></div>
-        @if (canCreate) { <button type="button" class="btn-primary" (click)="create()">New objective</button> }
+        <div class="flex items-center gap-2"><app-export-menu dataset="objectives" label="objectives" />@if (canCreate) { <button type="button" class="btn-primary" (click)="create()">New objective</button> }</div>
       </div>
       <div class="card flex flex-wrap items-end gap-3 p-3">
         <div class="field min-w-52 flex-1"><label for="q">Search</label><input id="q" type="search" class="input" [formControl]="search" placeholder="Objective title" /></div>
