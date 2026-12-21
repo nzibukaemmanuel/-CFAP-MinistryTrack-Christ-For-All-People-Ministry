@@ -120,6 +120,18 @@ Aggregates: ministry leader, church-wide viewers (`MINISTRY_VIEW_ALL`, incl. the
 | PUT | `/activities/{id}/feedback` | `FEEDBACK_SUBMIT`: `{rating 1-5, comments?}`; one per user, updatable; 422 `ACTIVITY_NOT_COMPLETED` |
 | GET | `/ministries/{id}/participation` | leader or church-wide; monthly trend, average attendance and rating; `members` only with individual-data access |
 
+## Outreach and spiritual development (`/api/v1`)
+Aggregate figures only. Visible to the ministry's own leader (`OUTREACH_SUBMIT`) and church leadership (`ANALYTICS_CHURCH`); everyone else, including the System Administrator, gets 403 `ACCESS_DENIED`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/outreach/indicators` | the controlled indicator list with its type |
+| GET | `/ministries/{id}/outreach?type=&page=&size=` | records; confidential narratives are withheld (`narrativeHidden`) unless you wrote them or are church leadership |
+| POST | `/ministries/{id}/outreach` | own ministry's leader: `{type, indicator, periodStart, periodEnd, quantity?, narrative?, confidential?, activityId?}`. 422 `UNKNOWN_INDICATOR`, `INDICATOR_TYPE_MISMATCH`, `INVALID_PERIOD`, `PERIOD_IN_FUTURE`, `CONTENT_REQUIRED`, `NARRATIVE_REQUIRED`, `INVALID_ACTIVITY` |
+| POST | `/outreach/{id}/void` | author or church leadership: `{reason}`; 422 `ALREADY_VOIDED` |
+| GET | `/ministries/{id}/outreach/summary?from=&to=` | totals per indicator (voided excluded) |
+| GET | `/outreach/summary?from=&to=` | `ANALYTICS_CHURCH`: totals per indicator and per ministry |
+
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
 
