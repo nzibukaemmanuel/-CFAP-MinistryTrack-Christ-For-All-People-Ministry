@@ -76,7 +76,17 @@ Legend: [x] done · [ ] outstanding
 - [ ] Receipt upload (schema has `receipt_key`/`receipt_name`; needs file storage)
 - [ ] Separate treasurer role / second approver above a threshold (decision 2 below)
 - [ ] Finance export (PDF/Excel/CSV) and budget notifications – Phase 9
-## Phase 7 – Attendance & participation
+## Phase 7 – Attendance & participation (complete)
+- [x] Attendance sessions per activity, recorded by the assigned coordinator (`ATTENDANCE_RECORD`) once the activity is running or completed: date, optional title, head count, visitors, first-timers, volunteers, notes
+- [x] Counts are validated: a head count or a named list is required, visitors/first-timers/volunteers cannot exceed the total, named present cannot exceed the head count, no future dates
+- [x] Optional named attendance (members by account, visitors by name). **Named attendance is readable only with `ATTENDANCE_VIEW_INDIVIDUAL`** (Pastor; leader for own ministry); each read is audited. The Administrator and the recording coordinator see aggregates only
+- [x] Nothing deleted: a mistaken session is voided with a reason (recorder or ministry leader) and excluded from statistics (migration `010-attendance-voiding.sql`)
+- [x] Interest registration (approved/running activities) and anonymous feedback (1-5 + comment) once an activity is completed, by ministry members or assignees; statistics only for leader, church-wide viewers and the coordinator
+- [x] Ministry participation: sessions, average attendance, first-timers, monthly trend, average rating, and member session counts for individual-data viewers
+- [x] UI: attendance and interest/feedback panels on the activity page, participation card on the ministry page
+- [x] Backend 73 tests (3 attendance), frontend 74 tests
+- [ ] Attendance export and notifications – Phase 9
+- [ ] Per-member participation rate over time and low-participation alerts – Phase 9 analytics
 ## Phase 8 – Spiritual development & outreach impact
 ## Phase 9 – Dashboards, analytics, notifications, exports (PDF/Excel/CSV)
 ## Phase 10 – E2E (Playwright), security testing, production deployment, full documentation set
