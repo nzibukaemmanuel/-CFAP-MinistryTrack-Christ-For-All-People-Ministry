@@ -1,0 +1,38 @@
+import { Routes } from '@angular/router';
+import { authGuard, guestGuard, permissionGuard } from './core/guards/auth.guards';
+import { PublicLayout } from './layout/public/public-layout';
+import { Shell } from './layout/shell/shell';
+
+export const routes: Routes = [
+  {
+    path: '',
+    component: PublicLayout,
+    canActivate: [guestGuard],
+    children: [
+      { path: 'login', title: 'Sign in', loadComponent: () => import('./features/auth/login').then(m => m.Login) },
+      { path: 'forgot-password', title: 'Forgot password', loadComponent: () => import('./features/auth/forgot-password').then(m => m.ForgotPassword) },
+      { path: 'reset-password', title: 'Reset password', loadComponent: () => import('./features/auth/reset-password').then(m => m.ResetPassword) },
+    ],
+  },
+  {
+    path: '',
+    component: Shell,
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      { path: 'overview', title: 'Overview', loadComponent: () => import('./features/overview/overview').then(m => m.Overview) },
+      { path: 'profile', title: 'My profile', loadComponent: () => import('./features/profile/profile').then(m => m.Profile) },
+      { path: 'change-password', title: 'Change password', loadComponent: () => import('./features/auth/change-password').then(m => m.ChangePassword) },
+      {
+        path: 'users', title: 'Users', canActivate: [permissionGuard], data: { permissions: ['USER_MANAGE'] },
+        loadComponent: () => import('./features/users/users-list').then(m => m.UsersList),
+      },
+      {
+        path: 'audit', title: 'Audit log', canActivate: [permissionGuard], data: { permissions: ['AUDIT_VIEW'] },
+        loadComponent: () => import('./features/audit/audit-logs').then(m => m.AuditLogs),
+      },
+      { path: 'forbidden', title: 'Access denied', loadComponent: () => import('./features/auth/forbidden').then(m => m.Forbidden) },
+    ],
+  },
+  { path: '**', redirectTo: 'overview' },
+];
