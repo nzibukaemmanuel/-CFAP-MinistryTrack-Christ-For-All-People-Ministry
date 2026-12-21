@@ -47,6 +47,24 @@ Any authenticated user; results are scoped to ministries the caller leads or bel
 
 Duplicate names return 409 `MINISTRY_NAME_IN_USE`. Responses carry `canManage` / `canManageMembers` hints for the UI; the server re-checks every action.
 
+## Activities (`/api/v1/activities`)
+Visibility: the ministry leader and creator see everything about their activities (including drafts); church-wide viewers (Pastor, Administrator) see everything except other people's drafts; members and assignees see approved work only. Anything else is 404. Responses carry a `can` object (edit, submit, decide, start, ...) for the UI; the server re-checks every action.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/activity-categories` | |
+| GET | `/activities?q&ministryId&status&from&to&mine&page&size` | Paged, visibility-scoped |
+| GET | `/activities/calendar?from&to&ministryId` | Up to 500 events, range ≤ 400 days |
+| POST | `/activities` | `ACTIVITY_PLAN` and leader of the ministry; ministry must be active |
+| GET / PUT | `/activities/{id}` | PUT: leader, drafts only (422 `NOT_EDITABLE`) |
+| POST | `/activities/{id}/transitions` | `{action: SUBMIT\|START\|DELAY\|RESUME\|COMPLETE\|CANCEL, reason}` |
+| POST | `/activities/{id}/decision` | `ACTIVITY_APPROVE`: `{decision: APPROVED\|REJECTED\|REVISION_REQUESTED, comments}` |
+| POST | `/activities/{id}/progress` | Executor: `PROGRESS_UPDATE` (percent, never decreasing), `CHALLENGE`, `DELAY_EXPLANATION`, `SCHEDULE_CHANGE_REQUEST`, `BUDGET_CHANGE_REQUEST` |
+| POST / DELETE | `/activities/{id}/assignments[/{assignmentId}]` | Leader; assignee must be an active ministry member |
+| POST / PATCH | `/activities/{id}/tasks[/{taskId}]` | Executor; assignees may change the status of their own task |
+
+Executor = ministry leader, or an assigned coordinator holding `ACTIVITY_EXECUTE`. Errors: 422 `ILLEGAL_TRANSITION`, `REASON_REQUIRED`, `COMMENTS_REQUIRED`, `START_IN_PAST`, `INVALID_SCHEDULE`, `SELF_APPROVAL`, `NOT_A_MEMBER`, `ACTIVITY_CLOSED`, `PROGRESS_REGRESSION`; 409 `ALREADY_ASSIGNED`. Detail responses include `conflicts` (overlapping live activities at the same location or with the same owner that the caller may see).
+
 ## Other
 - GET `/api/v1/roles` (`USER_MANAGE` or `ROLE_MANAGE`): roles with their permissions.
 - GET `/api/v1/audit-logs` (`AUDIT_VIEW`): filters `action`, `entityType`, `actor`, `from`, `to`, `page`, `size`.

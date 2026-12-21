@@ -36,7 +36,18 @@ Legend: [x] done · [ ] outstanding
 - [x] Contact details (email, phone) visible only to those who can manage members
 - [x] Ministries list + detail UI, member management dialogs; backend and UI tests
 - [ ] Ministry activity history, objectives and performance views - arrive with Phases 4-5
-## Phase 4 – Activity planning, approvals, scheduling, execution, calendar
+## Phase 4 – Activity planning, approvals, scheduling, execution, calendar (complete)
+- [x] Plan activities (drafts, plan level, schedule, budget estimate, resources); only the ministry leader plans
+- [x] Workflow DRAFT → SUBMITTED → APPROVED → IN_PROGRESS ⇄ DELAYED → COMPLETED, CANCELLED from any open state (reason required)
+- [x] Approval by `ACTIVITY_APPROVE`: approve / reject / request changes; rejected work returns to DRAFT with the reviewer's comments; every decision is kept
+- [x] Assignments (coordinator / volunteer / participant, active ministry members only; removal keeps history), tasks, progress updates, challenges, delay explanations, schedule/budget change requests
+- [x] Append-only activity history; audit log entries for every step
+- [x] Visibility rules, month calendar, schedule-conflict detection (same location or same owner)
+- [x] Backend 8 tests, frontend specs for API client, detail permissions and prompt dialog
+- [ ] Approval policies (`approval_policies`, e.g. skip church approval below a budget) – every activity currently requires approval (decision 1 below)
+- [ ] Activity documents / evidence uploads – schema exists; arrives with reports (Phase 5)
+- [ ] Linking activities to objectives – arrives with Phase 5
+- [ ] Notifications on submit/decision – Phase 9
 ## Phase 5 – Activity reports, objectives & KPIs
 ## Phase 6 – Budgets & expenditure
 ## Phase 7 – Attendance & participation
