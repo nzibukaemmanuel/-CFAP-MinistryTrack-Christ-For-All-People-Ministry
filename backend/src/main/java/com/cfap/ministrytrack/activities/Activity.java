@@ -40,6 +40,9 @@ public class Activity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "created_by") private User createdBy;
     @Column(updatable = false) private Instant createdAt;
     private Instant updatedAt;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "activity_objectives", joinColumns = @JoinColumn(name = "activity_id"), inverseJoinColumns = @JoinColumn(name = "objective_id"))
+    private java.util.Set<com.cfap.ministrytrack.objectives.Objective> objectives = new java.util.HashSet<>();
     @Version private long version;
 
     protected Activity() { }
@@ -94,6 +97,7 @@ public class Activity {
     public void setCompletedAt(Instant v) { completedAt = v; }
     public String getCancellationReason() { return cancellationReason; }
     public void setCancellationReason(String v) { cancellationReason = v; }
+    public java.util.Set<com.cfap.ministrytrack.objectives.Objective> getObjectives() { return objectives; }
     public User getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

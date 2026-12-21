@@ -43,7 +43,10 @@ public final class ActivityDtos {
                          String planLevel, Integer expectedAttendance, BigDecimal estimatedBudget, String requiredResources,
                          String statusReason, String completionSummary, Instant completedAt, String cancellationReason,
                          PersonRef createdBy, Instant createdAt, Capabilities can, List<AssignmentDto> assignments,
-                         List<TaskDto> tasks, List<ProgressDto> history, List<ApprovalDto> approvals, List<Conflict> conflicts) { }
+                         List<TaskDto> tasks, List<ProgressDto> history, List<ApprovalDto> approvals, List<Conflict> conflicts,
+                         List<com.cfap.ministrytrack.objectives.ObjectiveDtos.Ref> objectives) { }
+
+    public record ObjectivesRequest(@NotNull List<UUID> objectiveIds) { }
 
     public record CalendarEvent(UUID id, String title, UUID ministryId, String ministryName, Instant startAt, Instant endAt,
                                 String location, String status, String priority) { }

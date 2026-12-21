@@ -76,6 +76,10 @@ public class ActivityController {
     @PreAuthorize("hasAuthority('ACTIVITY_PLAN')")
     public ApiResponse<Detail> unassign(@PathVariable UUID id, @PathVariable UUID assignmentId) { return ApiResponse.ok(work.unassign(id, assignmentId)); }
 
+    @PutMapping("/activities/{id}/objectives")
+    @PreAuthorize("hasAuthority('ACTIVITY_PLAN')")
+    public ApiResponse<Detail> objectives(@PathVariable UUID id, @Valid @RequestBody ObjectivesRequest body) { return ApiResponse.ok(work.setObjectives(id, body)); }
+
     @PostMapping("/activities/{id}/tasks")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("isAuthenticated()")

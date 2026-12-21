@@ -21,11 +21,14 @@ public class ActivityWorkService {
     private final ActivityAssignmentRepository assignments;
     private final ActivityTaskRepository tasks;
     private final MinistryMemberRepository members;
+    private final com.cfap.ministrytrack.objectives.ObjectiveRepository objectives;
     private final UserRepository users;
     private final AuditService audit;
 
     public ActivityWorkService(ActivityService activities, ActivityAccess access, ActivityAssignmentRepository assignments,
-                               ActivityTaskRepository tasks, MinistryMemberRepository members, UserRepository users, AuditService audit) {
+                               ActivityTaskRepository tasks, MinistryMemberRepository members, UserRepository users, AuditService audit,
+                               com.cfap.ministrytrack.objectives.ObjectiveRepository objectives) {
+        this.objectives = objectives;
         this.activities = activities; this.access = access; this.assignments = assignments; this.tasks = tasks;
         this.members = members; this.users = users; this.audit = audit;
     }
@@ -115,6 +118,30 @@ public class ActivityWorkService {
         }
         activities.log(a, r.type(), s, s, pct, r.note().trim());
         audit.record("ACTIVITY_" + r.type(), "ACTIVITY", a.getId(), null);
+        return activities.detail(a);
+    }
+
+    // ---- objectives -------------------------------------------------------------------------------------------
+
+    /** Replaces the set of objectives this activity contributes to: church objectives or the ministry's own. */
+    @Transactional
+    public Detail setObjectives(UUID activityId, ObjectivesRequest r) {
+        Activity a = openForWork(activityId);
+        if (!access.isPlanner(a)) throw denied();
+        java.util.Set<com.cfap.ministrytrack.objectives.Objective> next = new java.util.HashSet<>();
+        for (UUID id : new java.util.LinkedHashSet<>(r.objectiveIds())) {
+            var o = objectives.findById(id).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNKNOWN_OBJECTIVE", "Objective not found"));
+            boolean own = o.getScope() == com.cfap.ministrytrack.objectives.Objective.Scope.CHURCH || o.getMinistry().getId().equals(a.getMinistry().getId());
+            if (!own) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "OBJECTIVE_MISMATCH", "Only church objectives or this ministry's own objectives can be linked");
+            boolean already = a.getObjectives().contains(o);
+            if (!already && o.getStatus() != com.cfap.ministrytrack.objectives.Objective.Status.ACTIVE) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "OBJECTIVE_NOT_ACTIVE", "Only active objectives can be linked");
+            }
+            next.add(o);
+        }
+        a.getObjectives().retainAll(next);
+        a.getObjectives().addAll(next);
+        audit.record("ACTIVITY_OBJECTIVES", "ACTIVITY", a.getId(), next.size() + " linked");
         return activities.detail(a);
     }
 

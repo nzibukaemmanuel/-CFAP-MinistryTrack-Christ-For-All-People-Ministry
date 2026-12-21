@@ -215,7 +215,9 @@ public class ActivityService {
                         name(p.getFromStatus()), name(p.getToStatus()), p.getProgressPercent(), p.getNote(), person(p.getChangedBy()), p.getChangedAt())).toList(),
                 approvals.findByActivityIdOrderByDecidedAtDesc(a.getId()).stream().map(p -> new ApprovalDto(p.getId(), p.getDecision().name(),
                         p.getComments(), person(p.getDecidedBy()), p.getDecidedAt())).toList(),
-                conflicts);
+                conflicts,
+                a.getObjectives().stream().map(o -> new com.cfap.ministrytrack.objectives.ObjectiveDtos.Ref(o.getId(), o.getTitle()))
+                        .sorted(java.util.Comparator.comparing(com.cfap.ministrytrack.objectives.ObjectiveDtos.Ref::title)).toList());
     }
 
     public Capabilities capabilities(Activity a) {
