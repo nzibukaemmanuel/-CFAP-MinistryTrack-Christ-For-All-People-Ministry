@@ -62,7 +62,20 @@ Legend: [x] done · [ ] outstanding
 - [ ] Report and objective export (PDF/Excel/CSV) – Phase 9
 - [ ] Notifications on report submit/review – Phase 9
 - [ ] Configurable review chain (e.g. skip church review below a threshold) – every report currently takes both reviews (decision 2 below)
-## Phase 6 – Budgets & expenditure
+## Phase 6 – Budgets & expenditure (complete)
+- [x] Budget request per activity: leader (`BUDGET_REQUEST`) drafts, edits and submits; Pastor (`BUDGET_APPROVE`) approves (optionally a different amount) or rejects with required comments; a decided budget is never edited and a rejected one is followed by a new request (history kept)
+- [x] One open or approved budget per activity (409 `BUDGET_EXISTS`); requests are refused for completed or cancelled activities
+- [x] Spending is recorded only by the coordinator assigned to the activity (`EXPENDITURE_RECORD`), only against an approved budget, with category, date (not in future), description, optional payment reference
+- [x] Overspend rule: spending beyond the approved amount needs a written explanation (422 `OVERSPEND_EXPLANATION_REQUIRED`); the entry is audited as an overspend
+- [x] Nothing deleted: a mistaken expenditure is voided with a reason (by its recorder or a budget approver) and drops out of the totals
+- [x] Budget vs spent vs remaining per activity and per ministry; all money is `BigDecimal`; currency comes from the `finance.currency` setting
+- [x] Finance visibility: `FINANCE_VIEW` holders (Pastor church-wide, leader own ministry) and the assigned coordinator. **The System Administrator has no finance access** (403 `ACCESS_DENIED`)
+- [x] Audited: budget created/updated/submitted/approved/rejected, expenditure recorded/overspend/voided
+- [x] UI: budget and spending panel on the activity page, budget vs spent on the ministry page, "Budgets" approval queue for the Pastor
+- [x] Backend 70 tests (3 finance), frontend 64 tests
+- [ ] Receipt upload (schema has `receipt_key`/`receipt_name`; needs file storage)
+- [ ] Separate treasurer role / second approver above a threshold (decision 2 below)
+- [ ] Finance export (PDF/Excel/CSV) and budget notifications – Phase 9
 ## Phase 7 – Attendance & participation
 ## Phase 8 – Spiritual development & outreach impact
 ## Phase 9 – Dashboards, analytics, notifications, exports (PDF/Excel/CSV)
