@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -9,7 +9,8 @@ import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
 import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { ActivitiesApi, ActivityCategory, ActivityDetail, DecisionKind, STATUS_CLASS, STATUS_LABEL, Task, TaskStatus, TransitionAction } from './activities.api';
-import { ActivityFormDialog, AssignDialog, TaskDialog, TextPromptDialog, TextPromptData, TextPromptResult } from './activity-dialogs';
+import { REPORT_STATUS_CLASS, REPORT_STATUS_LABEL, ReportsApi, VersionRef } from '../reports/reports.api';
+import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, TextPromptDialog, TextPromptData, TextPromptResult } from './activity-dialogs';
 
 @Component({
   selector: 'app-activity-detail',
@@ -116,6 +117,25 @@ import { ActivityFormDialog, AssignDialog, TaskDialog, TextPromptDialog, TextPro
           </div>
         </div>
 
+        <div class="grid gap-5 lg:grid-cols-2">
+          <div class="card">
+            <div class="flex items-center justify-between border-b border-line p-4"><h3 class="font-semibold">Objectives</h3>
+              @if (d.can.manageAssignments) { <button type="button" class="btn-ghost" (click)="linkObjectives(d)">Link objectives</button> }</div>
+            <ul class="divide-y divide-line text-sm">
+              @for (o of d.objectives; track o.id) { <li class="p-3"><a [routerLink]="['/objectives', o.id]" class="text-brand hover:underline dark:text-white">{{ o.title }}</a></li> }
+              @empty { <li class="p-4 text-muted">Not linked to any objective.</li> }
+            </ul>
+          </div>
+          <div class="card">
+            <div class="flex items-center justify-between border-b border-line p-4"><h3 class="font-semibold">Reports</h3>
+              @if (d.summary.status === 'COMPLETED' && canWriteReport && reportVersions().length === 0) { <button type="button" class="btn-primary" (click)="writeReport(d)">Write report</button> }</div>
+            <ul class="divide-y divide-line text-sm">
+              @for (v of reportVersions(); track v.id) { <li class="flex items-center justify-between p-3"><a [routerLink]="['/reports', v.id]" class="text-brand hover:underline dark:text-white">Version {{ v.versionNo }}</a><span class="badge" [class]="reportCls[v.status]">{{ reportLabel[v.status] }}</span></li> }
+              @empty { <li class="p-4 text-muted">{{ d.summary.status === 'COMPLETED' ? 'No report has been written yet.' : 'A report can be written once the activity is completed.' }}</li> }
+            </ul>
+          </div>
+        </div>
+
         @if (d.approvals.length) {
           <div class="card"><h3 class="border-b border-line p-4 font-semibold">Approval decisions</h3>
             <ul class="divide-y divide-line text-sm">
@@ -147,12 +167,18 @@ export class ActivityDetailPage {
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
   protected readonly a = signal<ActivityDetail | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly label = STATUS_LABEL;
   protected readonly cls = STATUS_CLASS;
   protected readonly currency = 'RWF';
+  protected readonly reportVersions = signal<VersionRef[]>([]);
+  protected readonly reportLabel = REPORT_STATUS_LABEL;
+  protected readonly reportCls = REPORT_STATUS_CLASS;
+  protected readonly canWriteReport = inject(AuthService).hasPermission('REPORT_SUBMIT');
+  private readonly reports = inject(ReportsApi);
   private categories: ActivityCategory[] = [];
   private ministries: Ministry[] = [];
 
@@ -166,9 +192,22 @@ export class ActivityDetailPage {
     this.loading.set(true);
     this.error.set(null);
     this.api.get(id).subscribe({
-      next: d => { this.a.set(d); this.loading.set(false); },
+      next: d => { this.a.set(d); this.loading.set(false); this.loadReports(id); },
       error: e => { this.error.set(errorMessage(e, 'Activity not found.')); this.loading.set(false); },
     });
+  }
+
+  private loadReports(id: string): void {
+    this.reports.forActivity(id).subscribe({ next: v => this.reportVersions.set(v), error: () => this.reportVersions.set([]) });
+  }
+
+  protected linkObjectives(d: ActivityDetail): void {
+    this.dialog.open(LinkObjectivesDialog, { data: { activityId: d.summary.id, ministryId: d.summary.ministryId, current: d.objectives.map(o => o.id) }, width: '520px' })
+      .afterClosed().subscribe((u: ActivityDetail | undefined) => { if (u) { this.a.set(u); this.toast.success('Objectives updated.'); } });
+  }
+
+  protected writeReport(d: ActivityDetail): void {
+    this.reports.create(d.summary.id).subscribe({ next: r => { this.toast.success('Report draft created.'); void this.router.navigate(['/reports', r.summary.id]); }, error: e => this.toast.error(errorMessage(e)) });
   }
 
   /** Run a server call that returns the updated activity, with a toast on success or failure. */

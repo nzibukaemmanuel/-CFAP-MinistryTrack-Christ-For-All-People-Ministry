@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { errorMessage } from '../../shared/util/errors';
 import { Member, MinistriesApi, Ministry } from '../ministries/ministries.api';
+import { ObjectiveSummary, ObjectivesApi } from '../objectives/objectives.api';
 import { ActivitiesApi, ActivityCategory, ActivityDetail, ActivityForm, AssignmentRole } from './activities.api';
 
 /** ISO instant -> value for <input type="datetime-local"> in the user's time zone. */
@@ -285,6 +287,60 @@ export class TaskDialog {
     this.saving.set(true);
     const v = this.form.getRawValue();
     this.api.addTask(this.data.activityId, { title: v.title.trim(), description: v.description.trim() || null, assigneeId: v.assigneeId || null, dueDate: v.dueDate || null }).subscribe({
+      next: d => this.ref.close(d), error: e => { this.error.set(errorMessage(e)); this.saving.set(false); },
+    });
+  }
+}
+
+/** Choose which active objectives (church-wide, or this ministry's own) the activity contributes to. */
+@Component({
+  selector: 'app-link-objectives-dialog',
+  imports: [MatDialogModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h2 mat-dialog-title>Linked objectives</h2>
+    <mat-dialog-content>
+      @if (error()) { <div role="alert" class="mb-3 rounded-lg bg-danger/10 p-3 text-sm text-danger">{{ error() }}</div> }
+      @if (loading()) { <div class="skeleton h-24"></div> }
+      @else if (options().length === 0) { <p class="text-sm text-muted">There are no active objectives to link yet.</p> }
+      @else {
+        <ul class="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm" role="group" aria-label="Objectives">
+          @for (o of options(); track o.id) {
+            <li><label class="flex cursor-pointer items-start gap-3 p-3 hover:bg-brand/5">
+              <input type="checkbox" class="mt-1" [checked]="selected().has(o.id)" (change)="toggle(o.id)" />
+              <span>{{ o.title }}<span class="block text-xs text-muted">{{ o.scope === 'CHURCH' ? 'Church-wide' : o.ministryName }}</span></span></label></li>
+          }
+        </ul>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end" class="gap-2">
+      <button type="button" class="btn-ghost" mat-dialog-close>Cancel</button>
+      <button type="button" class="btn-primary" [disabled]="saving() || loading()" (click)="save()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+    </mat-dialog-actions>`,
+})
+export class LinkObjectivesDialog {
+  protected readonly data = inject<{ activityId: string; ministryId: string; current: string[] }>(MAT_DIALOG_DATA);
+  private readonly ref = inject(MatDialogRef<LinkObjectivesDialog, ActivityDetail>);
+  private readonly api = inject(ActivitiesApi);
+  protected readonly options = signal<ObjectiveSummary[]>([]);
+  protected readonly selected = signal(new Set<string>(this.data.current));
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  constructor() {
+    const objectives = inject(ObjectivesApi);
+    forkJoin([objectives.list({ scope: 'CHURCH', status: 'ACTIVE', page: 0, size: 100 }), objectives.list({ scope: 'MINISTRY', ministryId: this.data.ministryId, status: 'ACTIVE', page: 0, size: 100 })])
+      .subscribe({ next: ([c, m]) => { this.options.set([...c.items, ...m.items]); this.loading.set(false); }, error: e => { this.error.set(errorMessage(e)); this.loading.set(false); } });
+  }
+
+  protected toggle(id: string): void {
+    this.selected.update(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+
+  protected save(): void {
+    this.saving.set(true);
+    this.api.setObjectives(this.data.activityId, [...this.selected()]).subscribe({
       next: d => this.ref.close(d), error: e => { this.error.set(errorMessage(e)); this.saving.set(false); },
     });
   }

@@ -32,6 +32,7 @@ export interface ActivityDetail {
   planLevel: PlanLevel; expectedAttendance: number | null; estimatedBudget: number; requiredResources: string | null; statusReason: string | null;
   completionSummary: string | null; completedAt: string | null; cancellationReason: string | null; createdBy: PersonRef; createdAt: string;
   can: Capabilities; assignments: Assignment[]; tasks: Task[]; history: HistoryEntry[]; approvals: ApprovalEntry[]; conflicts: Conflict[];
+  objectives: { id: string; title: string }[];
 }
 export interface CalendarEvent {
   id: string; title: string; ministryId: string; ministryName: string; startAt: string; endAt: string; location: string | null; status: ActivityStatus; priority: Priority;
@@ -75,6 +76,9 @@ export class ActivitiesApi {
   }
   addProgress(id: string, type: ProgressType, note: string, progressPercent?: number): Observable<ActivityDetail> {
     return this.http.post<ApiResponse<ActivityDetail>>(`${this.base}/${id}/progress`, { type, note, progressPercent: progressPercent ?? null }).pipe(unwrap());
+  }
+  setObjectives(id: string, objectiveIds: string[]): Observable<ActivityDetail> {
+    return this.http.put<ApiResponse<ActivityDetail>>(`${this.base}/${id}/objectives`, { objectiveIds }).pipe(unwrap());
   }
   assign(id: string, userId: string, role: AssignmentRole): Observable<ActivityDetail> {
     return this.http.post<ApiResponse<ActivityDetail>>(`${this.base}/${id}/assignments`, { userId, role }).pipe(unwrap());

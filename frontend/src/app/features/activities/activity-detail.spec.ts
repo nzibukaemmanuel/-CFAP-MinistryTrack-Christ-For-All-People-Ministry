@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { MinistriesApi } from '../ministries/ministries.api';
+import { ReportsApi } from '../reports/reports.api';
 import { ActivitiesApi, ActivityDetail, Capabilities } from './activities.api';
 import { ActivityDetailPage } from './activity-detail';
 
@@ -14,7 +15,7 @@ function detail(over: Partial<ActivityDetail> = {}, can: Partial<Capabilities> =
       startAt: '2030-01-01T10:00:00Z', endAt: '2030-01-01T12:00:00Z', location: null, owner: { id: 'u1', name: 'Lea Der' }, progressPercent: 0, requiresApproval: true },
     categoryId: 'c1', description: null, expectedOutcomes: null, targetAudience: null, planLevel: 'MONTHLY', expectedAttendance: null, estimatedBudget: 0,
     requiredResources: null, statusReason: null, completionSummary: null, completedAt: null, cancellationReason: null, createdBy: { id: 'u1', name: 'Lea Der' },
-    createdAt: '2029-12-01T00:00:00Z', can: { ...none, ...can }, assignments: [], tasks: [], history: [], approvals: [], conflicts: [], ...over,
+    createdAt: '2029-12-01T00:00:00Z', can: { ...none, ...can }, assignments: [], tasks: [], history: [], approvals: [], conflicts: [], objectives: [], ...over,
   };
 }
 
@@ -23,7 +24,8 @@ function render(d: ActivityDetail): HTMLElement {
     provideRouter([]),
     { provide: ActivitiesApi, useValue: { categories: () => of([]), get: () => of(d) } },
     { provide: MinistriesApi, useValue: { list: () => of({ items: [], page: 0, size: 100, totalItems: 0, totalPages: 0 }) } },
-    { provide: AuthService, useValue: { user: () => ({ id: 'u9' }) } },
+    { provide: ReportsApi, useValue: { forActivity: () => of([]) } },
+    { provide: AuthService, useValue: { user: () => ({ id: 'u9' }), hasPermission: () => false } },
   ] });
   const f = TestBed.createComponent(ActivityDetailPage);
   f.componentRef.setInput('id', 'a1');
