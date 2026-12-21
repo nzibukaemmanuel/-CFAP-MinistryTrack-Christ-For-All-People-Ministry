@@ -11,11 +11,13 @@ import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { ActivitiesApi, ActivityCategory, ActivityDetail, DecisionKind, STATUS_CLASS, STATUS_LABEL, Task, TaskStatus, TransitionAction } from './activities.api';
 import { REPORT_STATUS_CLASS, REPORT_STATUS_LABEL, ReportsApi, VersionRef } from '../reports/reports.api';
 import { ActivityFinancePanel } from '../finance/activity-finance';
+import { ActivityAttendancePanel } from '../attendance/activity-attendance';
+import { ActivityEngagementPanel } from '../attendance/activity-engagement';
 import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, TextPromptDialog, TextPromptData, TextPromptResult } from './activity-dialogs';
 
 @Component({
   selector: 'app-activity-detail',
-  imports: [DatePipe, CurrencyPipe, RouterLink, ActivityFinancePanel],
+  imports: [DatePipe, CurrencyPipe, RouterLink, ActivityFinancePanel, ActivityAttendancePanel, ActivityEngagementPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -119,6 +121,7 @@ import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, Tex
         </div>
 
         @if (canSeeFinance) { <app-activity-finance [activityId]="d.summary.id" /> }
+        @if (d.summary.status !== 'DRAFT' && d.summary.status !== 'SUBMITTED') { <app-activity-attendance [activityId]="d.summary.id" [ministryId]="d.summary.ministryId" /> <app-activity-engagement [activityId]="d.summary.id" /> }
         <div class="grid gap-5 lg:grid-cols-2">
           <div class="card">
             <div class="flex items-center justify-between border-b border-line p-4"><h3 class="font-semibold">Objectives</h3>
