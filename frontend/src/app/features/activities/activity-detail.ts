@@ -10,6 +10,7 @@ import { errorMessage } from '../../shared/util/errors';
 import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { ActivitiesApi, ActivityCategory, ActivityDetail, DecisionKind, STATUS_CLASS, STATUS_LABEL, Task, TaskStatus, TransitionAction } from './activities.api';
 import { REPORT_STATUS_CLASS, REPORT_STATUS_LABEL, ReportsApi, VersionRef } from '../reports/reports.api';
+import { ActivityDocumentsPanel } from '../documents/activity-documents';
 import { ActivityFinancePanel } from '../finance/activity-finance';
 import { ActivityAttendancePanel } from '../attendance/activity-attendance';
 import { ActivityEngagementPanel } from '../attendance/activity-engagement';
@@ -17,7 +18,7 @@ import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, Tex
 
 @Component({
   selector: 'app-activity-detail',
-  imports: [DatePipe, CurrencyPipe, RouterLink, ActivityFinancePanel, ActivityAttendancePanel, ActivityEngagementPanel],
+  imports: [DatePipe, CurrencyPipe, RouterLink, ActivityFinancePanel, ActivityAttendancePanel, ActivityEngagementPanel, ActivityDocumentsPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -120,6 +121,7 @@ import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, Tex
           </div>
         </div>
 
+        <app-activity-documents [activityId]="d.summary.id" [canUpload]="d.can.updateProgress" />
         @if (canSeeFinance) { <app-activity-finance [activityId]="d.summary.id" /> }
         @if (d.summary.status !== 'DRAFT' && d.summary.status !== 'SUBMITTED') { <app-activity-attendance [activityId]="d.summary.id" [ministryId]="d.summary.ministryId" /> <app-activity-engagement [activityId]="d.summary.id" /> }
         <div class="grid gap-5 lg:grid-cols-2">
