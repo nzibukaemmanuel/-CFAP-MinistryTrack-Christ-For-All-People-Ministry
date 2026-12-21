@@ -3,7 +3,7 @@
 Ministry management and activity monitoring platform for **Christ For All People Ministry (CFAP)**.
 Plan, coordinate, monitor, evaluate and report ministry activities, objectives, budgets, attendance and outreach.
 
-> **Status: Phases 1-6 of 10 complete** (foundation, authentication, user management, ministries and membership, activity planning and approvals, reports, objectives and KPIs, budgets and expenditure). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+> **Status: Phases 1-7 of 10 complete** (foundation, authentication, user management, ministries and membership, activity planning and approvals, reports, objectives and KPIs, budgets and expenditure, attendance and participation). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 > for what exists and what is outstanding. Activities and the other business modules arrive in the following phases.
 
 | Folder | Contents |
