@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* Class-based dark mode, toggled by ThemeService. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. --color-brand / --color-accent are overridden at runtime from the
+   configurable branding settings (BrandingService), so churches can re-brand without a rebuild. */
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand: #1e3a8a;
+  --color-accent: #b7791f;
+  --color-surface: #ffffff;
+  --color-canvas: #f4f6fb;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+}
+
+.dark {
+  --color-surface: #111827;
+  --color-canvas: #0b1220;
+  --color-ink: #f1f5f9;
+  --color-muted: #94a3b8;
+  --color-line: #1f2a3d;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-line) 25%, color-mix(in srgb, var(--color-line) 55%, transparent) 50%, var(--color-line) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 6px;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Snackbar variants */
+.toast-success { --mat-snack-bar-container-color: #166534; --mat-snack-bar-supporting-text-color: #fff; --mat-snack-bar-button-color: #fff; }
+.toast-error { --mat-snack-bar-container-color: #991b1b; --mat-snack-bar-supporting-text-color: #fff; --mat-snack-bar-button-color: #fff; }
+
+/* Shared form + button primitives (kept here so every module looks identical) */
+.field { display: block; }
+.field > label { display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 0.25rem; }
+.input {
+  width: 100%; border-radius: 0.5rem; border: 1px solid var(--color-line); background: var(--color-surface);
+  padding: 0.55rem 0.75rem; font-size: 0.9rem; color: var(--color-ink);
+}
+.input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; }
+.input.invalid { border-color: var(--color-danger); }
+.field-error { margin-top: 0.25rem; font-size: 0.75rem; color: var(--color-danger); }
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.5rem;
+  background: var(--color-brand); color: #fff; padding: 0.55rem 1rem; font-size: 0.9rem; font-weight: 600;
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.12); }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--color-line);
+  padding: 0.5rem 0.9rem; font-size: 0.875rem; background: var(--color-surface);
+}
+.btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--color-brand) 6%, transparent); }
+.card { border-radius: 0.75rem; border: 1px solid var(--color-line); background: var(--color-surface); }
+.badge { display: inline-block; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.72rem; font-weight: 600; }
