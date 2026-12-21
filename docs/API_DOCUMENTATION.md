@@ -28,6 +28,25 @@ Password policy: 10-128 chars with upper-case, lower-case and a digit.
 | PUT `/{id}/roles` | `ROLE_MANAGE` | `{roles[]}`; 422 `CANNOT_REMOVE_OWN_ADMIN`, `LAST_ADMIN` |
 | GET `/{id}/login-history` | | Paged |
 
+## Ministries (`/api/v1/ministries`)
+Any authenticated user; results are scoped to ministries the caller leads or belongs to unless they hold `MINISTRY_VIEW_ALL`. Inaccessible ministries return 404.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/ministries?q&status&categoryId&page&size` | Paged list |
+| POST | `/ministries` | `MINISTRY_MANAGE`; optional `leaderId` |
+| GET / PUT | `/ministries/{id}` | PUT needs `MINISTRY_MANAGE` |
+| PATCH | `/ministries/{id}/profile` | Leader or manager: description and purpose only |
+| PATCH | `/ministries/{id}/status` | `MINISTRY_MANAGE`: `{active}` |
+| PUT | `/ministries/{id}/leader` | `MINISTRY_MANAGE`; 422 `LEADER_ROLE_REQUIRED` |
+| GET | `/ministries/leader-candidates?q` | `MINISTRY_MANAGE` |
+| GET / POST | `/ministries/{id}/members` | `includeFormer` honoured for managers only; 422 `MINISTRY_INACTIVE` |
+| PATCH / DELETE | `/ministries/{id}/members/{userId}` | DELETE sets `left_on`; 422 `CANNOT_REMOVE_LEADER`, `USE_LEADER_ASSIGNMENT` |
+| GET | `/ministries/{id}/member-candidates?q` | Users not currently in the ministry |
+| GET / POST / PUT | `/ministry-categories` | Writes need `SETTINGS_MANAGE` |
+
+Duplicate names return 409 `MINISTRY_NAME_IN_USE`. Responses carry `canManage` / `canManageMembers` hints for the UI; the server re-checks every action.
+
 ## Other
 - GET `/api/v1/roles` (`USER_MANAGE` or `ROLE_MANAGE`): roles with their permissions.
 - GET `/api/v1/audit-logs` (`AUDIT_VIEW`): filters `action`, `entityType`, `actor`, `from`, `to`, `page`, `size`.

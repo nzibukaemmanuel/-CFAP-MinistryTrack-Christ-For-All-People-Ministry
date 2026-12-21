@@ -23,12 +23,19 @@ Legend: [x] done · [ ] outstanding
 - [x] Permission-based `@PreAuthorize` + forced-password-change filter; audit log for user/role/password/lockout events and `GET /audit-logs`
 - [x] Angular: login, forgot/reset/change password, users admin (search, filters, pagination, dialogs), profile, audit log; auth interceptor with single-flight refresh + retry, route guards, permission-aware navigation
 - [x] Backend 34 tests, frontend 26 tests; flow verified end-to-end on PostgreSQL via Docker
-- [ ] Ministry assignment on user create/edit - delivered in Phase 3 together with ministry membership
+- [x] Ministry assignment - delivered in Phase 3 from the ministry page (members), not on user create/edit
 - [ ] Deactivation takes effect on the access token at its expiry (max 15 min); sessions/refresh are revoked immediately
 - [ ] Login rate limiter is in-memory (single instance); move to a shared store if the API is scaled out
 - [ ] Playwright browser tests for the sign-in journey (Phase 10)
 
-## Phase 3 – Ministries & membership
+## Phase 3 – Ministries & membership (complete)
+- [x] Ministry CRUD, categories, activate/deactivate (history kept), unique names (case-insensitive)
+- [x] Leader assignment (user must hold the Ministry Leader role; previous leader becomes a member)
+- [x] Membership with history (`left_on`, never deleted); roles Member/Coordinator; leader cannot be removed
+- [x] Row-level access: non-"view all" users only see ministries they lead or belong to (404 otherwise)
+- [x] Contact details (email, phone) visible only to those who can manage members
+- [x] Ministries list + detail UI, member management dialogs; backend and UI tests
+- [ ] Ministry activity history, objectives and performance views - arrive with Phases 4-5
 ## Phase 4 – Activity planning, approvals, scheduling, execution, calendar
 ## Phase 5 – Activity reports, objectives & KPIs
 ## Phase 6 – Budgets & expenditure
