@@ -75,6 +75,17 @@ class UserApiTest extends IntegrationTestBase {
     }
 
     @Test
+    void aDeactivatedUsersExistingAccessTokenStopsWorkingImmediately() throws Exception {
+        String admin = token(createUser("SYSTEM_ADMIN"));
+        User target = createUser("MINISTRY_MEMBER");
+        String targetToken = token(target);
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(targetToken))).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/users/" + target.getId() + "/status").header("Authorization", bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(targetToken))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void administratorCannotDeactivateOrDemoteThemselves() throws Exception {
         User adminUser = createUser("SYSTEM_ADMIN");
         String admin = token(adminUser);

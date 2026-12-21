@@ -39,7 +39,7 @@ public class SecurityConfig {
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, org.springframework.jdbc.core.JdbcTemplate jdbc) throws Exception {
         http
             .cors(Customizer.withDefaults())
             // No cookie-based authentication on regular endpoints (bearer header only), so CSRF does not apply there.
@@ -64,7 +64,8 @@ public class SecurityConfig {
                 .jwt(j -> j.jwtAuthenticationConverter(jwtConverter()))
                 .authenticationEntryPoint((req, res, ex) -> write(res, 401, "UNAUTHENTICATED", "Authentication is required", req.getRequestURI()))
                 .accessDeniedHandler((req, res, ex) -> write(res, 403, "ACCESS_DENIED", "You do not have permission to perform this action", req.getRequestURI())))
-            .addFilterAfter(new PasswordChangeRequiredFilter(), BearerTokenAuthenticationFilter.class)
+            .addFilterAfter(new com.cfap.ministrytrack.security.ActiveAccountFilter(jdbc), BearerTokenAuthenticationFilter.class)
+            .addFilterAfter(new PasswordChangeRequiredFilter(), com.cfap.ministrytrack.security.ActiveAccountFilter.class)
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> write(res, 401, "UNAUTHENTICATED", "Authentication is required", req.getRequestURI()))
                 .accessDeniedHandler((req, res, ex) -> write(res, 403, "ACCESS_DENIED", "You do not have permission to perform this action", req.getRequestURI())));
