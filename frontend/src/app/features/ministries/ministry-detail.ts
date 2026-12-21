@@ -2,15 +2,17 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
 import { Category, Member, MemberRole, MinistriesApi, Ministry } from './ministries.api';
+import { MinistryPerformance } from './ministry-performance';
 import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './ministry-dialogs';
 
 @Component({
   selector: 'app-ministry-detail',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, MinistryPerformance],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -52,6 +54,8 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
             <p class="mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning">This ministry is inactive. Its history is preserved, but members cannot be added.</p>
           }
         </div>
+
+        @if (m.canManageMembers || canViewAll) { <app-ministry-performance [ministryId]="m.id" /> }
 
         <div class="card">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
@@ -121,6 +125,7 @@ export class MinistryDetail {
   protected readonly membersLoading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly includeFormer = signal(false);
+  protected readonly canViewAll = inject(AuthService).hasPermission('MINISTRY_VIEW_ALL');
   private categories: Category[] = [];
 
   constructor() {
