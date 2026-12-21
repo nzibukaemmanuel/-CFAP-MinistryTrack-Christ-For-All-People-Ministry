@@ -9,6 +9,9 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ActivityRepository extends JpaRepository<Activity, UUID>, JpaSpecificationExecutor<Activity> {
+    @Query("select a.status, count(a) from Activity a where a.ministry.id = :ministryId group by a.status")
+    List<Object[]> countByStatusForMinistry(UUID ministryId);
+
     /** Other live activities that overlap in time and share the location or the owner. */
     @Query("""
             select a from Activity a join fetch a.ministry
