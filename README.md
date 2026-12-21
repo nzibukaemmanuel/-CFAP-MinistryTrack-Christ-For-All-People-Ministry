@@ -1,5 +1,7 @@
 # CFAP MinistryTrack
 
+<p align="center"><img src="docs/assets/logo.png" alt="Christ For All People seal" width="140"></p>
+
 Ministry management and activity monitoring platform for **Christ For All People Ministry (CFAP)**.
 Plan, coordinate, monitor, evaluate and report ministry activities, objectives, budgets, attendance and outreach.
 

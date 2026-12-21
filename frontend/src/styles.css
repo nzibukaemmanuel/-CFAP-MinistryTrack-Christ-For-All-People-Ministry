@@ -7,8 +7,8 @@
    configurable branding settings (BrandingService), so churches can re-brand without a rebuild. */
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand: #1e3a8a;
-  --color-accent: #b7791f;
+  --color-brand: #1d3461;
+  --color-accent: #b8892f;
   --color-surface: #ffffff;
   --color-canvas: #f4f6fb;
   --color-ink: #0f172a;

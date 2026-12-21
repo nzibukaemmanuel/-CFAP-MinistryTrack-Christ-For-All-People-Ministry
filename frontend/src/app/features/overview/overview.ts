@@ -71,14 +71,14 @@ export class Overview {
     const rows = this.statusRows();
     if (!rows.length) return null;
     return { tooltip: { trigger: 'axis' }, grid: { left: 40, right: 16, top: 16, bottom: 56 }, xAxis: { type: 'category', data: rows.map(r => r[0]), axisLabel: { interval: 0, rotate: 30 } },
-      yAxis: { type: 'value', minInterval: 1 }, series: [{ type: 'bar', data: rows.map(r => r[1]), itemStyle: { color: '#1E3A8A' } }] };
+      yAxis: { type: 'value', minInterval: 1 }, series: [{ type: 'bar', data: rows.map(r => r[1]), itemStyle: { color: '#1D3461' } }] };
   });
 
   protected readonly trendChart = computed(() => {
     const t = this.d()?.attendanceTrend;
     if (!t) return null;
     return { tooltip: { trigger: 'axis' }, grid: { left: 40, right: 16, top: 16, bottom: 28 }, xAxis: { type: 'category', data: t.map(p => p.month) },
-      yAxis: { type: 'value', minInterval: 1 }, series: [{ type: 'line', smooth: true, data: t.map(p => p.attendance), itemStyle: { color: '#B7791F' } }] };
+      yAxis: { type: 'value', minInterval: 1 }, series: [{ type: 'line', smooth: true, data: t.map(p => p.attendance), itemStyle: { color: '#B8892F' } }] };
   });
 
   constructor() {

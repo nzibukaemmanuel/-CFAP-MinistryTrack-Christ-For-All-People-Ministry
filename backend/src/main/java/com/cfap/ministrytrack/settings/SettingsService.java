@@ -24,8 +24,8 @@ public class SettingsService {
                 s.getOrDefault("app.name", "CFAP MinistryTrack"),
                 s.getOrDefault("church.name", "Christ For All People Ministry"),
                 s.getOrDefault("church.abbreviation", "CFAP"),
-                s.getOrDefault("branding.primary_color", "#1E3A8A"),
-                s.getOrDefault("branding.accent_color", "#B7791F"),
+                s.getOrDefault("branding.primary_color", "#1D3461"),
+                s.getOrDefault("branding.accent_color", "#B8892F"),
                 s.getOrDefault("finance.currency", "RWF"));
     }
 }

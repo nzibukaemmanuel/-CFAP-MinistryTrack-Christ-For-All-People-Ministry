@@ -9,8 +9,8 @@ export const DEFAULT_BRANDING: Branding = {
   appName: 'CFAP MinistryTrack',
   churchName: 'Christ For All People Ministry',
   churchAbbreviation: 'CFAP',
-  primaryColor: '#1E3A8A',
-  accentColor: '#B7791F',
+  primaryColor: '#1D3461',
+  accentColor: '#B8892F',
   currency: 'RWF',
 };
 
