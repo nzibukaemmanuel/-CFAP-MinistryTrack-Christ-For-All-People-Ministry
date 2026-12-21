@@ -50,10 +50,12 @@ public class FinanceService {
     private final ActivityAccess activityAccess;
     private final FinanceAccess access;
     private final AuditService audit;
+    private final com.cfap.ministrytrack.notifications.Notifier notifier;
 
     public FinanceService(BudgetRepository budgets, ExpenditureRepository expenditures, ExpenseCategoryRepository categories,
                           ActivityRepository activities, MinistryRepository ministries, UserRepository users, SystemSettingRepository settings,
-                          ActivityAccess activityAccess, FinanceAccess access, AuditService audit) {
+                          ActivityAccess activityAccess, FinanceAccess access, AuditService audit, com.cfap.ministrytrack.notifications.Notifier notifier) {
+        this.notifier = notifier;
         this.budgets = budgets; this.expenditures = expenditures; this.categories = categories; this.activities = activities;
         this.ministries = ministries; this.users = users; this.settings = settings; this.activityAccess = activityAccess;
         this.access = access; this.audit = audit;
@@ -139,6 +141,8 @@ public class FinanceService {
         if (b.getStatus() != Budget.Status.DRAFT) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "BUDGET_LOCKED", "Only a draft budget can be submitted");
         b.setStatus(Budget.Status.SUBMITTED);
         audit.record("BUDGET_SUBMITTED", "BUDGET", b.getId(), b.getActivity().getTitle() + ": " + b.getRequestedAmount());
+        notifier.toPermission("BUDGET_APPROVE", SecurityUtils.currentUserId().orElse(null), "BUDGET_SUBMITTED", "Budget awaiting a decision",
+                b.getActivity().getTitle() + ": " + b.getRequestedAmount() + " requested.", "BUDGET", b.getId());
         return dto(b);
     }
 
@@ -160,6 +164,8 @@ public class FinanceService {
             b.decide(Budget.Status.APPROVED, amount, comments, currentUser());
             audit.record("BUDGET_APPROVED", "BUDGET", b.getId(), b.getActivity().getTitle() + ": " + amount);
         }
+        notifier.toUser(b.getRequestedBy().getId(), SecurityUtils.currentUserId().orElse(null), "BUDGET_DECIDED",
+                b.getStatus() == Budget.Status.APPROVED ? "Budget approved" : "Budget rejected", b.getActivity().getTitle() + (comments == null ? "" : ": " + comments), "BUDGET", b.getId());
         return dto(b);
     }
 

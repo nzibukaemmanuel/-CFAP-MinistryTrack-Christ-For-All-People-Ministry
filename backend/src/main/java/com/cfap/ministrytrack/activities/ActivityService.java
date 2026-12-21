@@ -53,11 +53,13 @@ public class ActivityService {
     private final MinistryAccess ministryAccess;
     private final ActivityAccess access;
     private final AuditService audit;
+    private final com.cfap.ministrytrack.notifications.Notifier notifier;
 
     public ActivityService(ActivityRepository activities, ActivityCategoryRepository categories, ActivityAssignmentRepository assignments,
                            ActivityTaskRepository tasks, ActivityProgressRepository progress, ActivityApprovalRepository approvals,
                            MinistryRepository ministries, UserRepository users, MinistryAccess ministryAccess, ActivityAccess access,
-                           AuditService audit) {
+                           AuditService audit, com.cfap.ministrytrack.notifications.Notifier notifier) {
+        this.notifier = notifier;
         this.activities = activities; this.categories = categories; this.assignments = assignments; this.tasks = tasks;
         this.progress = progress; this.approvals = approvals; this.ministries = ministries; this.users = users;
         this.ministryAccess = ministryAccess; this.access = access; this.audit = audit;
@@ -136,6 +138,10 @@ public class ActivityService {
                 if (!a.getStartAt().isAfter(Instant.now())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "START_IN_PAST", "Move the start date to the future before submitting");
                 a.setStatus(a.isRequiresApproval() ? Activity.Status.SUBMITTED : Activity.Status.APPROVED);
                 a.setStatusReason(null);
+                if (a.getStatus() == Activity.Status.SUBMITTED) {
+                    notifier.toPermission("ACTIVITY_APPROVE", SecurityUtils.currentUserId().orElse(null), "ACTIVITY_SUBMITTED", "Activity awaiting approval",
+                            a.getTitle() + " (" + a.getMinistry().getName() + ") was submitted for approval.", "ACTIVITY", a.getId());
+                }
             }
             case START -> { requireExecutor(a); expect(a, Activity.Status.APPROVED); a.setStatus(Activity.Status.IN_PROGRESS); }
             case DELAY -> {
@@ -184,6 +190,8 @@ public class ActivityService {
         else { a.setStatus(Activity.Status.DRAFT); a.setStatusReason(comments); } // back to the planner for changes
         log(a, ActivityProgress.Type.STATUS_CHANGE, from, a.getStatus(), null, d.decision() + (comments == null ? "" : ": " + comments));
         audit.record("ACTIVITY_" + d.decision(), "ACTIVITY", a.getId(), comments);
+        notifier.toUser(a.getCreatedBy().getId(), me.getId(), "ACTIVITY_DECIDED", d.decision() == ActivityApproval.Decision.APPROVED ? "Activity approved" : "Activity returned",
+                a.getTitle() + (comments == null ? "" : ": " + comments), "ACTIVITY", a.getId());
         return detail(a);
     }
 

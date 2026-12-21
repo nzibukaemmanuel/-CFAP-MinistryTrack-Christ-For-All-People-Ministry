@@ -37,9 +37,12 @@ public class ReportService {
     private final ReportAccess access;
     private final UserRepository users;
     private final AuditService audit;
+    private final com.cfap.ministrytrack.notifications.Notifier notifier;
 
     public ReportService(ActivityReportRepository reports, ReportReviewRepository reviews, ActivityRepository activities,
-                         ActivityAccess activityAccess, ReportAccess access, UserRepository users, AuditService audit) {
+                         ActivityAccess activityAccess, ReportAccess access, UserRepository users, AuditService audit,
+                         com.cfap.ministrytrack.notifications.Notifier notifier) {
+        this.notifier = notifier;
         this.reports = reports; this.reviews = reviews; this.activities = activities; this.activityAccess = activityAccess;
         this.access = access; this.users = users; this.audit = audit;
     }
@@ -142,6 +145,10 @@ public class ReportService {
         r.setStatus(ActivityReport.Status.SUBMITTED);
         r.setSubmittedAt(Instant.now());
         audit.record("REPORT_SUBMITTED", "REPORT", r.getId(), "v" + r.getVersionNo());
+        if (r.getActivity().getMinistry().getLeader() != null) {
+            notifier.toUser(r.getActivity().getMinistry().getLeader().getId(), SecurityUtils.currentUserId().orElse(null), "REPORT_SUBMITTED", "Report awaiting your review",
+                    "A report for " + r.getActivity().getTitle() + " was submitted.", "REPORT", r.getId());
+        }
         return detail(r);
     }
 
@@ -168,6 +175,12 @@ public class ReportService {
         reviews.save(new ReportReview(r, me, level, d, comments));
         r.setStatus(d);
         audit.record("REPORT_" + d, "REPORT", r.getId(), level + (comments == null ? "" : ": " + comments));
+        if (d == ActivityReport.Status.UNDER_REVIEW) {
+            notifier.toPermission("REPORT_CHURCH_VIEW", me.getId(), "REPORT_FORWARDED", "Report awaiting church review", "The report for " + r.getActivity().getTitle() + " was forwarded.", "REPORT", r.getId());
+        } else {
+            notifier.toUser(r.getSubmittedBy().getId(), me.getId(), "REPORT_REVIEWED", d == ActivityReport.Status.APPROVED ? "Report approved" : "Report returned for revision",
+                    r.getActivity().getTitle() + (comments == null ? "" : ": " + comments), "REPORT", r.getId());
+        }
         return detail(r);
     }
 
