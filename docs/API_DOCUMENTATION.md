@@ -90,6 +90,22 @@ Reports are internal: the author sees their own (including drafts); the ministry
 | POST | `/reports/{id}/submit` | 422 `REPORT_INCOMPLETE` lists what is missing |
 | POST | `/reports/{id}/review` | `REPORT_REVIEW`: `{decision, comments}`. SUBMITTED: ministry leader → `UNDER_REVIEW` or `RETURNED_FOR_REVISION`. UNDER_REVIEW: church reviewer → `APPROVED` or `RETURNED_FOR_REVISION`. 422 `COMMENTS_REQUIRED`, `SELF_REVIEW`, `INVALID_DECISION` |
 
+## Finance (`/api/v1`)
+Visible to `FINANCE_VIEW` holders (Pastor church-wide, leader for own ministry) and the activity's assigned coordinator. The System Administrator gets 403 `ACCESS_DENIED`. Amounts are decimal numbers; `currency` comes from the `finance.currency` setting.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/expense-categories` | any authenticated user |
+| GET | `/budgets?status=` | `BUDGET_APPROVE`; paged approval queue / list |
+| GET | `/activities/{id}/finance` | budgets, approved / spent / remaining, `overspent`, expenditures (voided ones included, flagged), capability flags |
+| GET | `/ministries/{id}/finance` | `FINANCE_VIEW` and (leader of the ministry or church-wide); approved vs spent per activity |
+| POST | `/activities/{id}/budgets` | `BUDGET_REQUEST` + ministry leader: `{requestedAmount, justification}`. 409 `BUDGET_EXISTS`, 422 `ACTIVITY_CLOSED` |
+| PUT | `/budgets/{id}` | draft only; 422 `BUDGET_LOCKED` |
+| POST | `/budgets/{id}/submit` | DRAFT → SUBMITTED |
+| POST | `/budgets/{id}/decision` | `BUDGET_APPROVE`: `{outcome: APPROVE\|REJECT, approvedAmount?, comments?}`. 422 `NOT_SUBMITTED`, `COMMENTS_REQUIRED` (reject), 403 `SELF_APPROVAL` |
+| POST | `/activities/{id}/expenditures` | `EXPENDITURE_RECORD` + assigned coordinator: `{categoryId, amount>0, spentOn, description, paymentReference?, overspendExplanation?}`. 422 `NO_APPROVED_BUDGET`, `ACTIVITY_NOT_SPENDABLE`, `OVERSPEND_EXPLANATION_REQUIRED` |
+| POST | `/expenditures/{id}/void` | recorder or budget approver: `{reason}`. 422 `ALREADY_VOIDED`. The row is kept and excluded from totals |
+
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
 
