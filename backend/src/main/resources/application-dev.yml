@@ -1,0 +1,9 @@
+logging:
+  level:
+    com.cfap: DEBUG
+springdoc:
+  swagger-ui:
+    enabled: true
+cfap:
+  auth:
+    log-mail-links: true     # dev only: log reset links instead of sending email

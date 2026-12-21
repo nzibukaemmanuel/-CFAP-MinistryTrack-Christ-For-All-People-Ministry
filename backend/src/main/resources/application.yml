@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: cfap-ministrytrack
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ministrytrack}
+    username: ${DB_USERNAME:ministrytrack}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # schema is owned by Liquibase, never by Hibernate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 25MB
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  health:
+    mail:
+      enabled: false      # an SMTP outage must not mark the API as DOWN
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+cfap:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  auth:
+    jwt-secret: ${JWT_SECRET:}              # empty => ephemeral random key (dev only); prod profile requires it
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    cookie-secure: ${COOKIE_SECURE:false}
+    max-failed-logins: 5
+    lock-duration: 15m
+    reset-token-ttl: 30m
+    app-base-url: ${APP_BASE_URL:http://localhost:4200}
+    log-mail-links: false
+    mail-enabled: ${MAIL_ENABLED:false}
+    mail-from: ${MAIL_FROM:no-reply@localhost}
+    bootstrap-admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    bootstrap-admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
