@@ -3,7 +3,7 @@
 Ministry management and activity monitoring platform for **Christ For All People Ministry (CFAP)**.
 Plan, coordinate, monitor, evaluate and report ministry activities, objectives, budgets, attendance and outreach.
 
-> **Status: Phases 1-9 of 10 complete** (foundation, authentication, user management, ministries and membership, activity planning and approvals, reports, objectives and KPIs, budgets and expenditure, attendance and participation, outreach and spiritual development, dashboards, notifications and exports). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+> **Status: Phases 1-10 of 10 complete** (foundation, authentication, user management, ministries and membership, activity planning and approvals, reports, objectives and KPIs, budgets and expenditure, attendance and participation, outreach and spiritual development, dashboards, notifications and exports, end-to-end tests, production deployment). See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 > for what exists and what is outstanding. Activities and the other business modules arrive in the following phases.
 
 | Folder | Contents |
@@ -45,6 +45,9 @@ npm test -- --watch=false
 ## Configuration
 Everything secret or environment-specific comes from environment variables; see `.env.example`.
 Profiles: `dev` (default) and `prod` (no defaults, Swagger disabled, secure cookies).
+
+## Documentation
+[Implementation plan](docs/IMPLEMENTATION_PLAN.md) | [Architecture](docs/SYSTEM_ARCHITECTURE.md) | [Database](docs/DATABASE_DESIGN.md) | [API](docs/API_DOCUMENTATION.md) | [Deployment](docs/DEPLOYMENT.md) | [Security](docs/SECURITY.md) | [Testing](docs/TESTING.md) | [User guide](docs/USER_GUIDE.md)
 
 ## Security notes
 No credentials are committed. `.env` is git-ignored. Production must run behind HTTPS (terminate TLS at a reverse

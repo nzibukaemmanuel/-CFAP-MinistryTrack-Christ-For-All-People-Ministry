@@ -26,7 +26,7 @@ Legend: [x] done · [ ] outstanding
 - [x] Ministry assignment - delivered in Phase 3 from the ministry page (members), not on user create/edit
 - [ ] Deactivation takes effect on the access token at its expiry (max 15 min); sessions/refresh are revoked immediately
 - [ ] Login rate limiter is in-memory (single instance); move to a shared store if the API is scaled out
-- [ ] Playwright browser tests for the sign-in journey (Phase 10)
+- [x] Playwright browser tests for the sign-in journey (Phase 10)
 
 ## Phase 3 – Ministries & membership (complete)
 - [x] Ministry CRUD, categories, activate/deactivate (history kept), unique names (case-insensitive)
@@ -111,6 +111,13 @@ Legend: [x] done · [ ] outstanding
 - [ ] Report attachments, activity documents and receipt upload (need file storage)
 - [ ] Exports of reports and objectives, and per-member attendance export (individual data needs its own audited, permission-checked path)
 ## Phase 10 – E2E (Playwright), security testing, production deployment, full documentation set
+- [x] Playwright suite in `e2e/` (9 tests): sign-in journey, admin access boundary, pastor dashboard, approval workflow with notifications, charts under CSP, CSV export
+- [x] E2E found and fixed two real defects: Beasties critical-CSS inlining and the inline theme script were blocked by the strict CSP, leaving pages unstyled
+- [x] `SecurityHardeningTest`: every `/api/` endpoint returns 401 anonymously, CORS refusal, no stack traces; `npm audit` clean
+- [x] `docker-compose.prod.yml` (no published DB/API ports, required secrets, healthchecks, limits), `backups/backup.sh` and `restore.sh`
+- [x] GitHub Actions CI (backend tests, frontend tests/build/audit, Playwright against the compose stack)
+- [x] Docs: DEPLOYMENT, SECURITY, TESTING, USER_GUIDE
+- [ ] Not done: independent penetration test, restore rehearsal on live data, TLS proxy configuration (documented only), shared rate limiter
 
 ## Open business decisions (assumptions to confirm)
 1. **Approval policy**: which activities need church-level approval? Assumption: all, with a configurable per-ministry
