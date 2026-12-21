@@ -87,7 +87,18 @@ Legend: [x] done · [ ] outstanding
 - [x] Backend 73 tests (3 attendance), frontend 74 tests
 - [ ] Attendance export and notifications – Phase 9
 - [ ] Per-member participation rate over time and low-participation alerts – Phase 9 analytics
-## Phase 8 – Spiritual development & outreach impact
+## Phase 8 – Spiritual development & outreach impact (complete)
+- [x] Aggregate indicators only, from a controlled vocabulary (e.g. people reached, decisions for Christ, follow-ups, baptisms, Bible study participants, discipleship groups). **No per-person spiritual scores or pastoral-care notes exist by design**; the UI tells users not to enter names
+- [x] Submitted by the ministry's own leader (`OUTREACH_SUBMIT`) for a closed period (end not in the future); a quantity, a narrative, or both; optional link to an activity of the same ministry
+- [x] Visibility: the ministry's leader and church leadership (`ANALYTICS_CHURCH`). **The System Administrator, members and other ministries' leaders have no access**
+- [x] Confidential narratives are shown only to their author and church leadership; a successor leader sees only that one exists
+- [x] Nothing deleted: a mistaken record is voided with a reason (author or church leadership) and excluded from totals (migration `011-outreach-voiding.sql`)
+- [x] Ministry impact summary and church-wide summary (totals per indicator, per ministry), optional date range
+- [x] UI: impact panel with record/void on the ministry page for the leader, church-wide "Outreach" page for church leadership
+- [x] Fixed a schema defect found by the tests: `record_type VARCHAR(20)` could not hold `SPIRITUAL_DEVELOPMENT` (21 chars); widened in the same migration
+- [x] Backend 76 tests (3 outreach), frontend 78 tests
+- [ ] Trend charts over time and objective-linked impact – Phase 9 dashboards
+- [ ] Export of impact reports – Phase 9
 ## Phase 9 – Dashboards, analytics, notifications, exports (PDF/Excel/CSV)
 ## Phase 10 – E2E (Playwright), security testing, production deployment, full documentation set
 
