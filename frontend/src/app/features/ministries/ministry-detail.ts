@@ -9,11 +9,12 @@ import { errorMessage } from '../../shared/util/errors';
 import { Category, Member, MemberRole, MinistriesApi, Ministry } from './ministries.api';
 import { MinistryPerformance } from './ministry-performance';
 import { MinistryFinancePanel } from '../finance/ministry-finance';
+import { MinistryParticipation } from '../attendance/ministry-participation';
 import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './ministry-dialogs';
 
 @Component({
   selector: 'app-ministry-detail',
-  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel],
+  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel, MinistryParticipation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -58,6 +59,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
 
         @if (m.canManageMembers || canViewAll) { <app-ministry-performance [ministryId]="m.id" /> }
         @if (canSeeFinance) { <app-ministry-finance [ministryId]="m.id" /> }
+        @if (m.canManageMembers || canViewAll) { <app-ministry-participation [ministryId]="m.id" /> }
 
         <div class="card">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
