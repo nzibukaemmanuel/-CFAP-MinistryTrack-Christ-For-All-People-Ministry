@@ -10,11 +10,12 @@ import { errorMessage } from '../../shared/util/errors';
 import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { ActivitiesApi, ActivityCategory, ActivityDetail, DecisionKind, STATUS_CLASS, STATUS_LABEL, Task, TaskStatus, TransitionAction } from './activities.api';
 import { REPORT_STATUS_CLASS, REPORT_STATUS_LABEL, ReportsApi, VersionRef } from '../reports/reports.api';
+import { ActivityFinancePanel } from '../finance/activity-finance';
 import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, TextPromptDialog, TextPromptData, TextPromptResult } from './activity-dialogs';
 
 @Component({
   selector: 'app-activity-detail',
-  imports: [DatePipe, CurrencyPipe, RouterLink],
+  imports: [DatePipe, CurrencyPipe, RouterLink, ActivityFinancePanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -117,6 +118,7 @@ import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, Tex
           </div>
         </div>
 
+        @if (canSeeFinance) { <app-activity-finance [activityId]="d.summary.id" /> }
         <div class="grid gap-5 lg:grid-cols-2">
           <div class="card">
             <div class="flex items-center justify-between border-b border-line p-4"><h3 class="font-semibold">Objectives</h3>
@@ -178,6 +180,7 @@ export class ActivityDetailPage {
   protected readonly reportLabel = REPORT_STATUS_LABEL;
   protected readonly reportCls = REPORT_STATUS_CLASS;
   protected readonly canWriteReport = inject(AuthService).hasPermission('REPORT_SUBMIT');
+  protected readonly canSeeFinance = ['FINANCE_VIEW', 'BUDGET_REQUEST', 'EXPENDITURE_RECORD'].some(p => inject(AuthService).hasPermission(p));
   private readonly reports = inject(ReportsApi);
   private categories: ActivityCategory[] = [];
   private ministries: Ministry[] = [];
