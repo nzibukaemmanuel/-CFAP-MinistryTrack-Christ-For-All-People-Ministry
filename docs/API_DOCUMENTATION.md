@@ -106,6 +106,20 @@ Visible to `FINANCE_VIEW` holders (Pastor church-wide, leader for own ministry) 
 | POST | `/activities/{id}/expenditures` | `EXPENDITURE_RECORD` + assigned coordinator: `{categoryId, amount>0, spentOn, description, paymentReference?, overspendExplanation?}`. 422 `NO_APPROVED_BUDGET`, `ACTIVITY_NOT_SPENDABLE`, `OVERSPEND_EXPLANATION_REQUIRED` |
 | POST | `/expenditures/{id}/void` | recorder or budget approver: `{reason}`. 422 `ALREADY_VOIDED`. The row is kept and excluded from totals |
 
+## Attendance, feedback and participation (`/api/v1`)
+Aggregates: ministry leader, church-wide viewers (`MINISTRY_VIEW_ALL`, incl. the Administrator) and the activity's recording coordinator. Named attendance: `ATTENDANCE_VIEW_INDIVIDUAL` only.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/activities/{id}/attendance` | sessions (voided flagged), totals, average, first-timers, capability flags |
+| POST | `/activities/{id}/attendance-sessions` | `ATTENDANCE_RECORD` + assigned coordinator: `{sessionDate, title?, aggregateCount?, visitorCount, firstTimerCount, volunteerCount, notes?, records?[{userId? \| participantName?, category, firstTime, present}]}`. 422 `ACTIVITY_NOT_STARTED`, `ATTENDANCE_EMPTY`, `COUNT_EXCEEDS_TOTAL`, `NOT_A_MEMBER`, `DUPLICATE_ATTENDEE`, `ATTENDEE_IDENTITY` |
+| GET | `/attendance-sessions/{id}/records` | `ATTENDANCE_VIEW_INDIVIDUAL`; audited |
+| POST | `/attendance-sessions/{id}/void` | recorder or ministry leader: `{reason}`; 422 `ALREADY_VOIDED` |
+| GET | `/activities/{id}/engagement` | own interest/feedback; interest count, rating statistics and anonymous comments only for those who may see aggregates |
+| PUT / DELETE | `/activities/{id}/interest` | register / withdraw interest; 422 `ACTIVITY_CLOSED` |
+| PUT | `/activities/{id}/feedback` | `FEEDBACK_SUBMIT`: `{rating 1-5, comments?}`; one per user, updatable; 422 `ACTIVITY_NOT_COMPLETED` |
+| GET | `/ministries/{id}/participation` | leader or church-wide; monthly trend, average attendance and rating; `members` only with individual-data access |
+
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
 
