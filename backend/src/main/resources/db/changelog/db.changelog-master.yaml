@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - include: { file: changes/001-identity-and-access.sql, relativeToChangelogFile: true }
+  - include: { file: changes/002-ministries-and-settings.sql, relativeToChangelogFile: true }
+  - include: { file: changes/003-objectives-and-kpis.sql, relativeToChangelogFile: true }
+  - include: { file: changes/004-activities.sql, relativeToChangelogFile: true }
+  - include: { file: changes/005-reports.sql, relativeToChangelogFile: true }
+  - include: { file: changes/006-budgets-and-expenditures.sql, relativeToChangelogFile: true }
+  - include: { file: changes/007-attendance-feedback-outreach.sql, relativeToChangelogFile: true }
+  - include: { file: changes/008-notifications-and-audit.sql, relativeToChangelogFile: true }
+  - include: { file: changes/009-seed-reference-data.sql, relativeToChangelogFile: true }
