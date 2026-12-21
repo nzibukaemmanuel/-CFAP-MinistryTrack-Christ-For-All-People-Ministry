@@ -9,6 +9,8 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Overview', path: '/overview', icon: 'M3 12l9-9 9 9M5 10v10h14V10' },
   { label: 'Ministries', path: '/ministries', icon: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6' },
+  { label: 'Activities', path: '/activities', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 5h6M9 12l2 2 4-4' },
+  { label: 'Calendar', path: '/calendar', icon: 'M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z' },
   { label: 'Users', path: '/users', icon: 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0', permissions: ['USER_MANAGE'] },
   { label: 'Audit log', path: '/audit', icon: 'M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01', permissions: ['AUDIT_VIEW'] },
 ];

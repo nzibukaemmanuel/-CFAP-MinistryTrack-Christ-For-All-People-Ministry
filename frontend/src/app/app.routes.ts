@@ -23,6 +23,9 @@ export const routes: Routes = [
       { path: 'overview', title: 'Overview', loadComponent: () => import('./features/overview/overview').then(m => m.Overview) },
       { path: 'profile', title: 'My profile', loadComponent: () => import('./features/profile/profile').then(m => m.Profile) },
       { path: 'change-password', title: 'Change password', loadComponent: () => import('./features/auth/change-password').then(m => m.ChangePassword) },
+      { path: 'activities', title: 'Activities', loadComponent: () => import('./features/activities/activities-list').then(m => m.ActivitiesList) },
+      { path: 'activities/:id', title: 'Activity', loadComponent: () => import('./features/activities/activity-detail').then(m => m.ActivityDetailPage) },
+      { path: 'calendar', title: 'Calendar', loadComponent: () => import('./features/activities/calendar').then(m => m.ActivityCalendar) },
       { path: 'ministries', title: 'Ministries', loadComponent: () => import('./features/ministries/ministries-list').then(m => m.MinistriesList) },
       { path: 'ministries/:id', title: 'Ministry', loadComponent: () => import('./features/ministries/ministry-detail').then(m => m.MinistryDetail) },
       {
