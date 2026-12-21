@@ -6,3 +6,4 @@ backups/*
 .vscode/
 *.iml
 .DS_Store
+!backups/*.sh

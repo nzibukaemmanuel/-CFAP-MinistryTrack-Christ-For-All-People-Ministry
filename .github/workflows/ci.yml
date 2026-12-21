@@ -1,0 +1,64 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - run: ./mvnw -B verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npx ng test --watch=false
+        env: { CI: '1' }
+      - run: npx ng build
+      - run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci-only-database-password
+      BOOTSTRAP_ADMIN_EMAIL: ci-admin@example.org
+      BOOTSTRAP_ADMIN_PASSWORD: Ci-Bootstrap-Pass1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: e2e/package-lock.json }
+      - name: Wait for the API
+        run: timeout 180 sh -c 'until curl -sf localhost:18080/actuator/health/readiness | grep -q UP; do sleep 3; done'
+      - name: Change the bootstrap password (forced on first sign-in)
+        run: |
+          token=$(curl -sf -X POST localhost:18080/api/v1/auth/login -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$BOOTSTRAP_ADMIN_EMAIL\",\"password\":\"$BOOTSTRAP_ADMIN_PASSWORD\"}" | sed 's/.*"accessToken":"\([^"]*\)".*/\1/')
+          curl -sf -X POST localhost:18080/api/v1/auth/change-password -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d "{\"currentPassword\":\"$BOOTSTRAP_ADMIN_PASSWORD\",\"newPassword\":\"Ci-Final-Pass-9\"}"
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test
+        working-directory: e2e
+        env:
+          E2E_ADMIN_EMAIL: ci-admin@example.org
+          E2E_ADMIN_PASSWORD: Ci-Final-Pass-9
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: e2e/playwright-report }
+      - if: always()
+        run: docker compose down -v
