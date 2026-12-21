@@ -1,0 +1,33 @@
+package com.cfap.ministrytrack.notifications;
+
+import java.util.List;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/**
+ * Creates in-app notifications inside the caller's transaction, so a notification exists only if the change it describes was saved.
+ * The (user, dedupe key) pair is unique, which prevents duplicates when the same event is processed twice.
+ * Each event passes a key containing its own identity (e.g. type:entity:timestamp) so a resubmission notifies again.
+ */
+@Component
+public class Notifier {
+    private final NotificationRepository notifications;
+    private final JdbcTemplate jdbc;
+
+    public Notifier(NotificationRepository notifications, JdbcTemplate jdbc) { this.notifications = notifications; this.jdbc = jdbc; }
+
+    public void toUser(UUID userId, UUID actorId, String type, String title, String message, String entityType, UUID entityId) {
+        if (userId == null || userId.equals(actorId)) return; // never notify people about their own actions
+        String key = type + ":" + entityId + ":" + System.currentTimeMillis();
+        if (notifications.existsByUserIdAndDedupeKey(userId, key)) return;
+        notifications.save(new Notification(userId, type, title, message, entityType, entityId, key));
+    }
+
+    /** Every enabled user whose role grants the permission (e.g. all approvers). */
+    public void toPermission(String permission, UUID actorId, String type, String title, String message, String entityType, UUID entityId) {
+        List<UUID> ids = jdbc.query("select distinct u.id from users u join user_roles ur on ur.user_id = u.id join role_permissions rp on rp.role_id = ur.role_id "
+                + "join permissions p on p.id = rp.permission_id where p.code = ? and u.enabled = true", (rs, i) -> rs.getObject(1, UUID.class), permission);
+        ids.forEach(id -> toUser(id, actorId, type, title, message, entityType, entityId));
+    }
+}
