@@ -23,6 +23,8 @@ export const routes: Routes = [
       { path: 'overview', title: 'Overview', loadComponent: () => import('./features/overview/overview').then(m => m.Overview) },
       { path: 'profile', title: 'My profile', loadComponent: () => import('./features/profile/profile').then(m => m.Profile) },
       { path: 'change-password', title: 'Change password', loadComponent: () => import('./features/auth/change-password').then(m => m.ChangePassword) },
+      { path: 'ministries', title: 'Ministries', loadComponent: () => import('./features/ministries/ministries-list').then(m => m.MinistriesList) },
+      { path: 'ministries/:id', title: 'Ministry', loadComponent: () => import('./features/ministries/ministry-detail').then(m => m.MinistryDetail) },
       {
         path: 'users', title: 'Users', canActivate: [permissionGuard], data: { permissions: ['USER_MANAGE'] },
         loadComponent: () => import('./features/users/users-list').then(m => m.UsersList),
