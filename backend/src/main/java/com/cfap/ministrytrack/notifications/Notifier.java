@@ -24,6 +24,13 @@ public class Notifier {
         notifications.save(new Notification(userId, type, title, message, entityType, entityId, key));
     }
 
+    /** Idempotent variant for scheduled reminders: the caller supplies the key, so the same reminder is sent at most once per key. */
+    public boolean toUserOnce(UUID userId, String key, String type, String title, String message, String entityType, UUID entityId) {
+        if (userId == null || notifications.existsByUserIdAndDedupeKey(userId, key)) return false;
+        notifications.save(new Notification(userId, type, title, message, entityType, entityId, key));
+        return true;
+    }
+
     /** Every enabled user whose role grants the permission (e.g. all approvers). */
     public void toPermission(String permission, UUID actorId, String type, String title, String message, String entityType, UUID entityId) {
         List<UUID> ids = jdbc.query("select distinct u.id from users u join user_roles ur on ur.user_id = u.id join role_permissions rp on rp.role_id = ur.role_id "
