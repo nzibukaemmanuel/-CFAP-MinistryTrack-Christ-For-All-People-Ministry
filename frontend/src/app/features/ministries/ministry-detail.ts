@@ -10,11 +10,12 @@ import { Category, Member, MemberRole, MinistriesApi, Ministry } from './ministr
 import { MinistryPerformance } from './ministry-performance';
 import { MinistryFinancePanel } from '../finance/ministry-finance';
 import { MinistryParticipation } from '../attendance/ministry-participation';
+import { MinistryOutreach } from '../outreach/ministry-outreach';
 import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './ministry-dialogs';
 
 @Component({
   selector: 'app-ministry-detail',
-  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel, MinistryParticipation],
+  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel, MinistryParticipation, MinistryOutreach],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -60,6 +61,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
         @if (m.canManageMembers || canViewAll) { <app-ministry-performance [ministryId]="m.id" /> }
         @if (canSeeFinance) { <app-ministry-finance [ministryId]="m.id" /> }
         @if (m.canManageMembers || canViewAll) { <app-ministry-participation [ministryId]="m.id" /> }
+        @if (canSeeOutreach) { <app-ministry-outreach [ministryId]="m.id" [canSubmit]="canSubmitOutreach && m.leader?.id === myId()" /> }
 
         <div class="card">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
@@ -131,6 +133,10 @@ export class MinistryDetail {
   protected readonly includeFormer = signal(false);
   protected readonly canViewAll = inject(AuthService).hasPermission('MINISTRY_VIEW_ALL');
   protected readonly canSeeFinance = inject(AuthService).hasPermission('FINANCE_VIEW');
+  protected readonly canSubmitOutreach = inject(AuthService).hasPermission('OUTREACH_SUBMIT');
+  protected readonly canSeeOutreach = this.canSubmitOutreach || inject(AuthService).hasPermission('ANALYTICS_CHURCH');
+  private readonly me = inject(AuthService).user;
+  protected myId(): string | null { return this.me()?.id ?? null; }
   private categories: Category[] = [];
 
   constructor() {
