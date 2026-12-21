@@ -10,6 +10,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Overview', path: '/overview', icon: 'M3 12l9-9 9 9M5 10v10h14V10' },
   { label: 'Ministries', path: '/ministries', icon: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6' },
   { label: 'Activities', path: '/activities', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 5h6M9 12l2 2 4-4' },
+  { label: 'Budgets', path: '/budgets', icon: 'M12 8c-1.7 0-3 .9-3 2s1.3 2 3 2 3 .9 3 2-1.3 2-3 2m0-8V6m0 12v-2m0-8c1.1 0 2.1.4 2.7 1M12 16c-1.1 0-2.1-.4-2.7-1M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1z', permissions: ['BUDGET_APPROVE'] },
   { label: 'Reports', path: '/reports', icon: 'M9 12h6M9 16h6M9 8h6M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1z' },
   { label: 'Objectives', path: '/objectives', icon: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 17a5 5 0 100-10 5 5 0 000 10zM12 13a1 1 0 100-2 1 1 0 000 2z' },
   { label: 'Calendar', path: '/calendar', icon: 'M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z' },

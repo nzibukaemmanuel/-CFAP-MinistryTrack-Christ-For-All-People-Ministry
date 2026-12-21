@@ -28,6 +28,7 @@ export const routes: Routes = [
       { path: 'calendar', title: 'Calendar', loadComponent: () => import('./features/activities/calendar').then(m => m.ActivityCalendar) },
       { path: 'objectives', title: 'Objectives', loadComponent: () => import('./features/objectives/objectives-list').then(m => m.ObjectivesList) },
       { path: 'objectives/:id', title: 'Objective', loadComponent: () => import('./features/objectives/objective-detail').then(m => m.ObjectiveDetailPage) },
+      { path: 'budgets', title: 'Budgets', loadComponent: () => import('./features/finance/budgets-list').then(m => m.BudgetsList) },
       { path: 'reports', title: 'Reports', loadComponent: () => import('./features/reports/reports-list').then(m => m.ReportsList) },
       { path: 'reports/:id', title: 'Report', loadComponent: () => import('./features/reports/report-detail').then(m => m.ReportDetailPage) },
       { path: 'ministries', title: 'Ministries', loadComponent: () => import('./features/ministries/ministries-list').then(m => m.MinistriesList) },
