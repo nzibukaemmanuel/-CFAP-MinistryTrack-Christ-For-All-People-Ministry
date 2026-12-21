@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, output } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { timer } from 'rxjs';
+import { NotificationsApi } from '../../features/notifications/notifications.api';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { BrandingService } from '../../core/services/branding.service';
@@ -30,6 +33,10 @@ import { ThemeService } from '../../core/services/theme.service';
         }
       </button>
       @if (auth.user(); as u) {
+        <a routerLink="/notifications" class="relative rounded-lg p-2 text-muted hover:bg-brand/5 hover:text-ink" aria-label="Notifications">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0"/></svg>
+          @if (notifications.unread() > 0) { <span class="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-4 text-white">{{ notifications.unread() > 99 ? '99+' : notifications.unread() }}<span class="sr-only"> unread</span></span> }
+        </a>
         <a routerLink="/profile" class="hidden max-w-48 truncate rounded-lg px-2 py-1 text-sm hover:bg-brand/5 sm:block" title="My profile">
           {{ auth.displayName() }}
         </a>
@@ -42,6 +49,9 @@ export class Header {
   protected readonly theme = inject(ThemeService);
   protected readonly auth = inject(AuthService);
   readonly menuToggle = output<void>();
+  protected readonly notifications = inject(NotificationsApi);
+
+  constructor() { timer(0, 60000).pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.notifications.refreshCount()); }
 
   protected signOut(): void { this.auth.logout().subscribe(); }
 }
