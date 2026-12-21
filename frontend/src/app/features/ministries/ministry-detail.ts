@@ -11,11 +11,12 @@ import { MinistryPerformance } from './ministry-performance';
 import { MinistryFinancePanel } from '../finance/ministry-finance';
 import { MinistryParticipation } from '../attendance/ministry-participation';
 import { MinistryOutreach } from '../outreach/ministry-outreach';
+import { ExportMenu } from '../exports/export-menu';
 import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './ministry-dialogs';
 
 @Component({
   selector: 'app-ministry-detail',
-  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel, MinistryParticipation, MinistryOutreach],
+  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel, MinistryParticipation, MinistryOutreach, ExportMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -59,6 +60,11 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
         </div>
 
         @if (m.canManageMembers || canViewAll) { <app-ministry-performance [ministryId]="m.id" /> }
+        <div class="flex flex-wrap items-center justify-end gap-4">
+          @if (canSeeFinance) { <app-export-menu dataset="finance" label="finance" [ministryId]="m.id" /> }
+          @if (m.canManageMembers || canViewAll) { <app-export-menu dataset="participation" label="attendance" [ministryId]="m.id" /> }
+          @if (canSeeOutreach) { <app-export-menu dataset="outreach" label="impact" [ministryId]="m.id" /> }
+        </div>
         @if (canSeeFinance) { <app-ministry-finance [ministryId]="m.id" /> }
         @if (m.canManageMembers || canViewAll) { <app-ministry-participation [ministryId]="m.id" /> }
         @if (canSeeOutreach) { <app-ministry-outreach [ministryId]="m.id" [canSubmit]="canSubmitOutreach && m.leader?.id === myId()" /> }

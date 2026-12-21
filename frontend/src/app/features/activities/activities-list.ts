@@ -12,10 +12,11 @@ import { errorMessage } from '../../shared/util/errors';
 import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { ActivitiesApi, ActivityCategory, ActivityDetail, ActivitySummary, STATUS_CLASS, STATUS_LABEL } from './activities.api';
 import { ActivityFormDialog } from './activity-dialogs';
+import { ExportMenu } from '../exports/export-menu';
 
 @Component({
   selector: 'app-activities-list',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, ExportMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
@@ -24,7 +25,8 @@ import { ActivityFormDialog } from './activity-dialogs';
           <h2 class="text-2xl font-bold">Activities</h2>
           <p class="text-sm text-muted">Plans, approvals and execution across ministries.</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex items-center gap-2">
+          <app-export-menu dataset="activities" label="activities" />
           <a routerLink="/calendar" class="btn-ghost">Calendar</a>
           @if (canPlan) { <button type="button" class="btn-primary" (click)="create()">Plan activity</button> }
         </div>
