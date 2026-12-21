@@ -45,10 +45,23 @@ Legend: [x] done · [ ] outstanding
 - [x] Visibility rules, month calendar, schedule-conflict detection (same location or same owner)
 - [x] Backend 8 tests, frontend specs for API client, detail permissions and prompt dialog
 - [ ] Approval policies (`approval_policies`, e.g. skip church approval below a budget) – every activity currently requires approval (decision 1 below)
-- [ ] Activity documents / evidence uploads – schema exists; arrives with reports (Phase 5)
-- [ ] Linking activities to objectives – arrives with Phase 5
+- [ ] Activity documents / evidence uploads – schema exists; needs file storage (Phase 9 hardening)
+- [x] Linking activities to objectives – delivered in Phase 5
 - [ ] Notifications on submit/decision – Phase 9
-## Phase 5 – Activity reports, objectives & KPIs
+## Phase 5 – Activity reports, objectives & KPIs (complete)
+- [x] Church-wide objectives (`OBJECTIVE_CHURCH_MANAGE`) and ministry objectives (leader of that ministry) that can support a church objective; draft → active → achieved → closed (closed is final)
+- [x] Indicators (count, percentage, amount, milestone, qualitative) with baseline/target, lower-is-better support, deactivate-never-delete
+- [x] Append-only measurements; a correction is a new reading that supersedes the old one, which stays in the history
+- [x] Progress is computed, never invented: no measurement means no figure; numeric progress = (actual − baseline) / (target − baseline) capped 0–100; qualitative: not met 0, partially 50, met/exceeded 100; objective progress = average of active indicators that have data
+- [x] Activities link to church objectives or their own ministry's objectives
+- [x] Activity reports: written by an assigned coordinator after completion; review chain DRAFT → SUBMITTED → (ministry leader) UNDER_REVIEW → (church reviewer) APPROVED, returnable for revision at either step with required comments; no self-review
+- [x] Approved reports are immutable; a correction is a new version (v2, v3 …) and earlier versions remain readable
+- [x] Ministry performance summary (activities by status, completion rate, reports by status, objective progress, recently completed) for the leader and church leadership
+- [x] Backend 67 tests in total (6 objectives, 6 reports/performance), frontend 56 tests
+- [ ] Report attachments and photos (schema exists, needs file storage) – Phase 9 hardening or a later slice
+- [ ] Report and objective export (PDF/Excel/CSV) – Phase 9
+- [ ] Notifications on report submit/review – Phase 9
+- [ ] Configurable review chain (e.g. skip church review below a threshold) – every report currently takes both reviews (decision 2 below)
 ## Phase 6 – Budgets & expenditure
 ## Phase 7 – Attendance & participation
 ## Phase 8 – Spiritual development & outreach impact

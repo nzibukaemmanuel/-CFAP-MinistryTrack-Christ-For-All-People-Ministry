@@ -65,6 +65,34 @@ Visibility: the ministry leader and creator see everything about their activitie
 
 Executor = ministry leader, or an assigned coordinator holding `ACTIVITY_EXECUTE`. Errors: 422 `ILLEGAL_TRANSITION`, `REASON_REQUIRED`, `COMMENTS_REQUIRED`, `START_IN_PAST`, `INVALID_SCHEDULE`, `SELF_APPROVAL`, `NOT_A_MEMBER`, `ACTIVITY_CLOSED`, `PROGRESS_REGRESSION`; 409 `ALREADY_ASSIGNED`. Detail responses include `conflicts` (overlapping live activities at the same location or with the same owner that the caller may see).
 
+## Objectives & KPIs (`/api/v1/objectives`)
+Church objectives are readable by everyone signed in; ministry objectives follow ministry visibility (404 otherwise). Managing needs `OBJECTIVE_CHURCH_MANAGE` (church) or `OBJECTIVE_MINISTRY_MANAGE` and leadership of the ministry. Detail responses carry `canManage`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/objectives?q&scope&ministryId&status&page&size` | Paged; summaries include computed `progressPercent` (absent when nothing is measured) |
+| POST | `/objectives` | `{scope, ministryId, parentId, title, startDate, endDate, ...}`; a ministry objective may support a church objective |
+| GET / PUT | `/objectives/{id}` | PUT cannot change scope/ministry (422 `SCOPE_FIXED`) |
+| PATCH | `/objectives/{id}/status` | DRAFT→ACTIVE→ACHIEVED/CLOSED; CLOSED is final (422 `OBJECTIVE_CLOSED`) |
+| POST / PUT | `/objectives/{id}/indicators[/{indicatorId}]` | Numeric types need a target on the correct side of the baseline (422 `TARGET_REQUIRED`, `INVALID_TARGET`); `active:false` retires an indicator |
+| POST | `/objectives/{id}/indicators/{indicatorId}/measurements` | `{measuredOn, value \| rating, notes, activityId, supersedesId}`; corrections supersede (409 `ALREADY_CORRECTED`) |
+| PUT | `/activities/{id}/objectives` | Leader: `{objectiveIds}`; church objectives or the ministry's own, active only |
+
+## Reports (`/api/v1`)
+Reports are internal: the author sees their own (including drafts); the ministry leader and church reviewers (`REPORT_CHURCH_VIEW`) see submitted reports; members and administrators see none (404).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/reports?status&ministryId&activityId&needsMyReview&page&size` | `needsMyReview` = the caller's review queue |
+| GET | `/activities/{id}/reports` | Versions visible to the caller |
+| POST | `/activities/{id}/reports` | `REPORT_SUBMIT` and an assigned coordinator; activity must be COMPLETED (422 `ACTIVITY_NOT_COMPLETED`); creates v1, or a correction after an approved version (409 `REPORT_IN_PROGRESS`) |
+| GET / PUT | `/reports/{id}` | PUT: author only, DRAFT or RETURNED_FOR_REVISION (422 `REPORT_LOCKED`) |
+| POST | `/reports/{id}/submit` | 422 `REPORT_INCOMPLETE` lists what is missing |
+| POST | `/reports/{id}/review` | `REPORT_REVIEW`: `{decision, comments}`. SUBMITTED: ministry leader → `UNDER_REVIEW` or `RETURNED_FOR_REVISION`. UNDER_REVIEW: church reviewer → `APPROVED` or `RETURNED_FOR_REVISION`. 422 `COMMENTS_REQUIRED`, `SELF_REVIEW`, `INVALID_DECISION` |
+
+## Performance
+- GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
+
 ## Other
 - GET `/api/v1/roles` (`USER_MANAGE` or `ROLE_MANAGE`): roles with their permissions.
 - GET `/api/v1/audit-logs` (`AUDIT_VIEW`): filters `action`, `entityType`, `actor`, `from`, `to`, `page`, `size`.
