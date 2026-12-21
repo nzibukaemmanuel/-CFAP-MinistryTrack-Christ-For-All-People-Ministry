@@ -99,7 +99,17 @@ Legend: [x] done · [ ] outstanding
 - [x] Backend 76 tests (3 outreach), frontend 78 tests
 - [ ] Trend charts over time and objective-linked impact – Phase 9 dashboards
 - [ ] Export of impact reports – Phase 9
-## Phase 9 – Dashboards, analytics, notifications, exports (PDF/Excel/CSV)
+## Phase 9 – Dashboards, analytics, notifications, exports (PDF/Excel/CSV) (complete)
+- [x] Notifications: in-app, created in the same transaction as the event (so none exist for rolled-back changes), de-duplicated per (user, event), never sent to the person who caused the event. Events: activity submitted (approvers) and decided (creator); report submitted (ministry leader), forwarded (church reviewers) and reviewed (author); budget submitted (approvers) and decided (requester). Each user reads and changes only their own; header bell with unread count, notifications page, mark read / read all
+- [x] Dashboard: scope-aware figures computed from stored records. CHURCH (`ANALYTICS_CHURCH`), MINISTRY (`ANALYTICS_MINISTRY`, ministries the user leads) or PERSONAL (own assigned upcoming activities). Activities by status, upcoming, pending queues (shown only with the permission to act on them), finance totals (only with `FINANCE_VIEW`), six-month attendance trend. **The System Administrator sees only system figures (active users), no activity analytics and no finance**
+- [x] Charts: ECharts loaded on demand (own chunk), SVG, with `aria-label` and a screen-reader list of the same data
+- [x] Exports: activities, finance, attendance by month, outreach as CSV, Excel (.xlsx) or PDF (`EXPORT_DATA`: Pastor, ministry leaders). Built from the same services as the screens, so scope and privacy rules cannot be bypassed (a leader cannot export another ministry; the Administrator cannot export at all); every export is audited as `DATA_EXPORTED`
+- [x] Spreadsheet formula injection guarded: cells beginning with `= + - @` are prefixed so they stay text
+- [x] Backend 82 tests, frontend 88 tests
+- [ ] E-mail delivery of notifications (needs SMTP settings; `emailed_at` column is reserved) and notification preferences
+- [ ] Scheduled/automatic reminders (e.g. activities starting soon, overdue reports)
+- [ ] Report attachments, activity documents and receipt upload (need file storage)
+- [ ] Exports of reports and objectives, and per-member attendance export (individual data needs its own audited, permission-checked path)
 ## Phase 10 – E2E (Playwright), security testing, production deployment, full documentation set
 
 ## Open business decisions (assumptions to confirm)
