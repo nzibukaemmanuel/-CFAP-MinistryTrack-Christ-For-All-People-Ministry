@@ -1,0 +1,8 @@
+.env
+backups/*
+!backups/.gitkeep
+*.log
+.idea/
+.vscode/
+*.iml
+.DS_Store
