@@ -117,6 +117,7 @@ Legend: [x] done · [ ] outstanding
 - [x] `docker-compose.prod.yml` (no published DB/API ports, required secrets, healthchecks, limits), `backups/backup.sh` and `restore.sh`
 - [x] GitHub Actions CI (backend tests, frontend tests/build/audit, Playwright against the compose stack)
 - [x] Docs: DEPLOYMENT, SECURITY, TESTING, USER_GUIDE
+- [x] Post-plan additions: official logo and brand colours, immediate lock-out of deactivated accounts, reports/objectives export, daily reminders, activity documents (see docs/WORK_LOG.md)
 - [ ] Not done: independent penetration test, restore rehearsal on live data, TLS proxy configuration (documented only), shared rate limiter
 
 ## Open business decisions (assumptions to confirm)

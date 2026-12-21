@@ -141,7 +141,17 @@ Aggregate figures only. Visible to the ministry's own leader (`OUTREACH_SUBMIT`)
 | POST | `/notifications/{id}/read` | 404 for someone else's notification |
 | POST | `/notifications/read-all` | `{updated}` |
 | GET | `/dashboard` | `scope` CHURCH / MINISTRY / PERSONAL; sections are omitted (not zero) when the caller lacks the permission: `activitiesByStatus`, `upcoming`, `pending.{activitiesToApprove,reportsToReview,budgetsToDecide}`, `finance` (FINANCE_VIEW), `attendanceTrend` (6 months), `activeUsers` (USER_MANAGE) |
-| GET | `/exports/{dataset}?format=csv\|xlsx\|pdf&ministryId=&from=&to=` | `EXPORT_DATA`. Datasets `activities`, `finance` (ministryId required), `participation` (ministryId required), `outreach` (no ministryId = church-wide, `ANALYTICS_CHURCH`). 400 `INVALID_FORMAT` / `MINISTRY_REQUIRED`, 404 `UNKNOWN_DATASET`, 403 when the underlying data is not visible to the caller. Audited as `DATA_EXPORTED` |
+| GET | `/exports/{dataset}?format=csv\|xlsx\|pdf&ministryId=&from=&to=` | `EXPORT_DATA`. Datasets `activities`, `reports`, `objectives`, `finance` (ministryId required), `participation` (ministryId required), `outreach` (no ministryId = church-wide, `ANALYTICS_CHURCH`). 400 `INVALID_FORMAT` / `MINISTRY_REQUIRED`, 404 `UNKNOWN_DATASET`, 403 when the underlying data is not visible to the caller. Audited as `DATA_EXPORTED` |
+
+## Activity documents (`/api/v1/activities/{id}/documents`)
+| Method & path | Notes |
+|---|---|
+| GET | Lists non-removed documents; visible to anyone who can see the activity (others get 404) |
+| POST (multipart `file`, optional `kind`=SUPPORTING\|EVIDENCE) | Ministry leader or assigned coordinator only. Max 10 MB; allow-list PDF, PNG, JPG, DOCX, XLSX, PPTX, TXT; the first bytes must match the extension. 415 `FILE_TYPE_NOT_ALLOWED` / `FILE_CONTENT_MISMATCH`, 413 `FILE_TOO_LARGE`. Audited `DOCUMENT_UPLOADED` |
+| GET `/{docId}/download` | Attachment with `nosniff` and `no-store` |
+| POST `/{docId}/remove` | `{reason}` required; uploader or ministry leader. The row is kept (audited `DOCUMENT_REMOVED`) |
+
+Files are stored on disk under a random key (volume `uploads`, `CFAP_STORAGE_DIR`), never under the client's name.
 
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.

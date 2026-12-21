@@ -21,6 +21,9 @@ ministry, a coordinator only assigned activities). The UI only hides what the se
 - Exports neutralise spreadsheet formula injection (cells starting with `= + - @` are prefixed).
 - No secrets in the repository; `prod` has no defaults for secrets and refuses to start without them.
 
+- A deactivated account is refused on the very next request (`ActiveAccountFilter`), not after the token expires.
+- Uploads: random storage keys, sanitised names, allow-listed types with content check, downloads as attachments with `nosniff`.
+
 ## Transport and browser hardening
 nginx and the API send `Content-Security-Policy` (`default-src 'self'`, `script-src 'self'`, `frame-ancestors 'none'`),
 `X-Content-Type-Options`, frame-deny and a strict referrer policy. Swagger/OpenAPI is disabled in `prod`. Only `/actuator/health` is exposed.
@@ -33,8 +36,8 @@ blocked, leaving pages unstyled. Both assets are now external files.
 - `npm audit --omit=dev` on the frontend: 0 vulnerabilities at the time of Phase 10. CI fails on high severity.
 
 ## Known limitations
-- A deactivated user's access token stays valid up to 15 minutes.
+- Uploaded files are not virus-scanned (type allow-list and magic-byte check only); add ClamAV before opening uploads to many users.
 - The sign-in rate limiter and lockout counters of the limiter are per instance (in memory).
 - Two tabs refreshing at the same moment can invalidate the rotated refresh token and sign the user out.
-- No file uploads exist yet, so no malware scanning is needed; add it when attachments are introduced.
+- Report attachments and expense receipts are not implemented yet (activity documents are).
 - No independent penetration test has been performed; commission one before handling real data at scale.
