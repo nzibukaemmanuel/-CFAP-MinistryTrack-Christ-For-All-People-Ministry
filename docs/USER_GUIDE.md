@@ -1,0 +1,34 @@
+# User guide (by role)
+
+Sign in at your church's MinistryTrack address. If you were given a temporary password you must choose a new one first.
+Forgot it? Use **Forgot password** on the sign-in page. The bell in the header shows unread notifications.
+Use the sun/moon button to switch theme. Menu items you cannot use are not shown.
+
+## Ministry Member
+- See the ministries you belong to, their upcoming activities and the calendar.
+- Register interest in an activity and, after it, leave **anonymous** feedback.
+- Edit your profile and review your sign-in history under your name in the header.
+
+## Activity Coordinator
+- Open activities assigned to you; record progress notes, attendance (named or headcount) and expenses against the **approved** budget.
+- Submit the post-activity report. Expenses over budget need an explanation. Mistakes are voided with a reason, never deleted.
+
+## Ministry Leader
+- Manage your ministry: members, objectives and KPIs, activities (draft, then **Submit for approval**), budget requests.
+- Review coordinators' reports, see your ministry's participation and outreach aggregates, and export activities, finance, participation
+  and outreach as CSV, Excel or PDF (the export buttons appear on the ministry and activities pages).
+- Record outreach indicators (people reached, decisions, baptisms, ...); mark narratives confidential when needed.
+
+## Pastor
+- Church-wide dashboard, all ministries, approvals: **Notifications** announces each activity awaiting approval; approve or return it with comments.
+- **Budgets** lists requests to approve or reject. **Outreach** gives church-wide aggregates. Reports can be reviewed and returned.
+- Set church-level objectives and export data.
+
+## System Administrator
+- Manage users (create, deactivate, reset a temporary password), roles, ministries, church settings (name, logo, currency) and view the audit log.
+- By design the administrator **cannot** see finance, individual attendance, outreach or analytics, and cannot export data.
+  A pastor holds those responsibilities; ask them if you need a figure.
+
+## Good to know
+- Everything important is recorded in the audit log: approvals, budget decisions, named attendance views and exports.
+- Sessions end after inactivity of the refresh token; sign in again if asked.
