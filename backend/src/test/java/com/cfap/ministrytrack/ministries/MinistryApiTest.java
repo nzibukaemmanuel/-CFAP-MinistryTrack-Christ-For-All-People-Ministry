@@ -201,6 +201,11 @@ class MinistryApiTest extends IntegrationTestBase {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
     }
 
+    private String fetch(String path, String token) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
     @Test
     void candidatesExcludeCurrentMembersAndDeactivatedUsers() throws Exception {
         String pastor = token(createUser("PASTOR"));
@@ -209,9 +214,11 @@ class MinistryApiTest extends IntegrationTestBase {
         off.setEnabled(false);
         users.save(off);
         addMember(pastor, id, member, "MEMBER");
-        String body = mvc.perform(get("/api/v1/ministries/" + id + "/member-candidates?q=t-").header("Authorization", bearer(pastor)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(body).contains(free.getEmail()).doesNotContain(member.getEmail()).doesNotContain(off.getEmail());
+        // search by exact email: the shared test database holds many users and results are capped
+        String base = "/api/v1/ministries/" + id + "/member-candidates?q=";
+        assertThat(fetch(base + free.getEmail(), pastor)).contains(free.getEmail());
+        assertThat(fetch(base + member.getEmail(), pastor)).doesNotContain(member.getEmail());
+        assertThat(fetch(base + off.getEmail(), pastor)).doesNotContain(off.getEmail());
     }
 
     @Test
@@ -221,9 +228,9 @@ class MinistryApiTest extends IntegrationTestBase {
         off.setEnabled(false);
         users.save(off);
         createUser("MINISTRY_MEMBER");
-        String body = mvc.perform(get("/api/v1/ministries/leader-candidates?q=t-").header("Authorization", bearer(token(createUser("PASTOR")))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(body).contains(leader.getId().toString()).doesNotContain(off.getId().toString());
+        String pastor = token(createUser("PASTOR"));
+        assertThat(fetch("/api/v1/ministries/leader-candidates?q=" + leader.getEmail(), pastor)).contains(leader.getId().toString());
+        assertThat(fetch("/api/v1/ministries/leader-candidates?q=" + off.getEmail(), pastor)).doesNotContain(off.getId().toString());
         mvc.perform(get("/api/v1/ministries/leader-candidates").header("Authorization", bearer(token(createUser("MINISTRY_LEADER"))))).andExpect(status().isForbidden());
     }
 
