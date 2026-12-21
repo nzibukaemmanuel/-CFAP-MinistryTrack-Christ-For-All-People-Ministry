@@ -132,6 +132,17 @@ Aggregate figures only. Visible to the ministry's own leader (`OUTREACH_SUBMIT`)
 | GET | `/ministries/{id}/outreach/summary?from=&to=` | totals per indicator (voided excluded) |
 | GET | `/outreach/summary?from=&to=` | `ANALYTICS_CHURCH`: totals per indicator and per ministry |
 
+## Notifications, dashboard and exports (`/api/v1`)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/notifications?unreadOnly=&page=&size=` | the caller's own notifications only |
+| GET | `/notifications/unread-count` | `{count}` |
+| POST | `/notifications/{id}/read` | 404 for someone else's notification |
+| POST | `/notifications/read-all` | `{updated}` |
+| GET | `/dashboard` | `scope` CHURCH / MINISTRY / PERSONAL; sections are omitted (not zero) when the caller lacks the permission: `activitiesByStatus`, `upcoming`, `pending.{activitiesToApprove,reportsToReview,budgetsToDecide}`, `finance` (FINANCE_VIEW), `attendanceTrend` (6 months), `activeUsers` (USER_MANAGE) |
+| GET | `/exports/{dataset}?format=csv\|xlsx\|pdf&ministryId=&from=&to=` | `EXPORT_DATA`. Datasets `activities`, `finance` (ministryId required), `participation` (ministryId required), `outreach` (no ministryId = church-wide, `ANALYTICS_CHURCH`). 400 `INVALID_FORMAT` / `MINISTRY_REQUIRED`, 404 `UNKNOWN_DATASET`, 403 when the underlying data is not visible to the caller. Audited as `DATA_EXPORTED` |
+
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
 
