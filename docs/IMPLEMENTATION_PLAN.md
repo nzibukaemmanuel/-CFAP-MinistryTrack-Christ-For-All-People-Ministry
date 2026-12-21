@@ -62,6 +62,7 @@ Legend: [x] done · [ ] outstanding
 - [ ] Report and objective export (PDF/Excel/CSV) – Phase 9
 - [ ] Notifications on report submit/review – Phase 9
 - [ ] Configurable review chain (e.g. skip church review below a threshold) – every report currently takes both reviews (decision 2 below)
+## Phase 6 – Budgets & expenditure
 ## Phase 7 – Attendance & participation
 ## Phase 8 – Spiritual development & outreach impact
 ## Phase 9 – Dashboards, analytics, notifications, exports (PDF/Excel/CSV)

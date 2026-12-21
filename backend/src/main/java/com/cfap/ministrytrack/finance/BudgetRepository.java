@@ -16,7 +16,7 @@ public interface BudgetRepository extends JpaRepository<Budget, UUID> {
 
     Optional<Budget> findFirstByActivityIdAndStatus(UUID activityId, Budget.Status status);
 
-    @Query("select b from Budget b join fetch b.activity a join fetch a.ministry where (:status is null or b.status = :status)",
+    @Query(value = "select b from Budget b join fetch b.activity a join fetch a.ministry where (:status is null or b.status = :status)",
            countQuery = "select count(b) from Budget b where (:status is null or b.status = :status)")
     Page<Budget> queue(Budget.Status status, Pageable pageable);
 
