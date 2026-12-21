@@ -11,3 +11,4 @@ databaseChangeLog:
   - include: { file: changes/010-attendance-voiding.sql, relativeToChangelogFile: true }
   - include: { file: changes/011-outreach-voiding.sql, relativeToChangelogFile: true }
   - include: { file: changes/012-brand-colours.sql, relativeToChangelogFile: true }
+  - include: { file: changes/013-document-removal.sql, relativeToChangelogFile: true }

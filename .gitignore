@@ -7,3 +7,5 @@ backups/*
 *.iml
 .DS_Store
 !backups/*.sh
+data/
+backend/data/

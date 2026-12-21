@@ -11,6 +11,8 @@ FROM eclipse-temurin:21-jre
 RUN groupadd --system app && useradd --system --gid app app
 WORKDIR /app
 COPY --from=build /workspace/app.jar app.jar
+RUN mkdir -p /data/uploads && chown app:app /data/uploads
+ENV CFAP_STORAGE_DIR=/data/uploads
 USER app
 EXPOSE 8080
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
