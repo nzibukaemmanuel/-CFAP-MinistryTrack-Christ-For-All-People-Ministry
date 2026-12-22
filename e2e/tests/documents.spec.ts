@@ -17,10 +17,11 @@ test('a leader uploads a document to an activity, downloads it and removes it wi
   expect((await download).suggestedFilename()).toBe('budget-notes.txt');
 
   await page.getByLabel('Upload a document').setInputFiles({ name: 'run.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') });
-  await expect(page.getByRole('alert')).toContainText(/Allowed types/);
+  await expect(page.getByRole('alert').filter({ hasText: 'Allowed types' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await page.getByLabel('Reason for removing').fill('Uploaded by mistake');
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(page.getByRole('button', { name: 'budget-notes.txt' })).toHaveCount(0);
 });
+

@@ -153,6 +153,14 @@ Aggregate figures only. Visible to the ministry's own leader (`OUTREACH_SUBMIT`)
 
 Files are stored on disk under a random key (volume `uploads`, `CFAP_STORAGE_DIR`), never under the client's name.
 
+## Report attachments (`/api/v1/reports/{id}/attachments`)
+| Method & path | Notes |
+|---|---|
+| GET | Anyone who can see the report |
+| POST (multipart `file`) | Author only (`REPORT_SUBMIT`) while DRAFT or RETURNED_FOR_REVISION (422 `REPORT_LOCKED` otherwise). Images are flagged as photos. Same file rules as activity documents |
+| GET `/{id}/download` | Attachment download |
+| POST `/{id}/remove` | `{reason}`; author while editable; the row is kept |
+
 ## Expenditure receipts
 | Method & path | Notes |
 |---|---|

@@ -19,6 +19,7 @@ Everything below is committed locally in small commits under the project owner's
    UI panel on the activity page, backend + frontend + E2E tests.
 
 8. **Expenditure receipts**: one receipt per expenditure, attached by the recorder, viewable by finance viewers only (never the administrator), downloads are audited. Backend + UI + tests.
+9. **Report attachments**: photos/files on a report, added or removed (with reason) by the author while the report is editable; reviewers view and download. Migration `014`. The documents panel is now reusable (`basePath`).
 
 ## Decisions I made (change them if you disagree)
 - Brand colours were derived from the seal, not supplied by you. The administrator can still override them in settings.
@@ -27,10 +28,9 @@ Everything below is committed locally in small commits under the project owner's
 - Allowed upload types: PDF, PNG, JPG, DOCX, XLSX, PPTX, TXT, max 10 MB.
 
 ## Not done / next candidates
-- Report attachments (storage layer is ready; table `report_attachments` exists).
 - Email delivery of notifications and per-user preferences (MailService exists for password reset only).
 - Virus scanning of uploads, shared rate limiter (Redis), independent penetration test, restore rehearsal.
 - Pushed to GitHub (c1ee91f..2647393) after you said "next". The first attempts failed with a connection reset; a retry later succeeded.
 
 ## Verification at the end of this session
-Backend 90 tests, frontend 91 tests, Playwright 10 tests (against the rebuilt Docker stack).
+Backend 91 tests, frontend 91 tests, Playwright 10 tests (against the rebuilt Docker stack).
