@@ -153,6 +153,12 @@ Aggregate figures only. Visible to the ministry's own leader (`OUTREACH_SUBMIT`)
 
 Files are stored on disk under a random key (volume `uploads`, `CFAP_STORAGE_DIR`), never under the client's name.
 
+## Expenditure receipts
+| Method & path | Notes |
+|---|---|
+| POST (multipart `file`) `/expenditures/{id}/receipt` | `EXPENDITURE_RECORD` and assigned coordinator; one receipt per expenditure (409 `RECEIPT_EXISTS`), same file rules as activity documents. Audited `RECEIPT_ATTACHED` |
+| GET `/expenditures/{id}/receipt` | Finance viewers and the recorder only (administrator gets 403). Audited `RECEIPT_VIEWED` |
+
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
 

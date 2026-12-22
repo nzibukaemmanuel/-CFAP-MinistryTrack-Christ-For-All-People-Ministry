@@ -39,5 +39,5 @@ blocked, leaving pages unstyled. Both assets are now external files.
 - Uploaded files are not virus-scanned (type allow-list and magic-byte check only); add ClamAV before opening uploads to many users.
 - The sign-in rate limiter and lockout counters of the limiter are per instance (in memory).
 - Two tabs refreshing at the same moment can invalidate the rotated refresh token and sign the user out.
-- Report attachments and expense receipts are not implemented yet (activity documents are).
+- Report attachments are not implemented yet (activity documents and expense receipts are).
 - No independent penetration test has been performed; commission one before handling real data at scale.

@@ -20,4 +20,4 @@ Sign-ins are rate limited, so one scenario is shared between spec files (cached 
 start of each run). If you re-run repeatedly and see `RATE_LIMITED`, wait a minute.
 
 ## Results at the end of Phase 10
-Backend 89 tests, frontend 90 tests, Playwright 10 tests: all passing.
+Backend 90 tests, frontend 91 tests, Playwright 10 tests: all passing.
