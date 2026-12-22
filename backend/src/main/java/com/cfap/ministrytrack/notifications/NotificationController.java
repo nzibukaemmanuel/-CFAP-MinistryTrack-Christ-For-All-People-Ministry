@@ -22,9 +22,29 @@ import org.springframework.web.bind.annotation.*;
 public class NotificationController {
     public record NotificationDto(UUID id, String type, String title, String message, String entityType, UUID entityId, boolean read, Instant createdAt) { }
 
-    private final NotificationRepository repository;
+    public record Preferences(boolean emailEnabled, boolean emailAvailable) { }
+    public record PreferencesForm(@jakarta.validation.constraints.NotNull Boolean emailEnabled) { }
 
-    public NotificationController(NotificationRepository repository) { this.repository = repository; }
+    private final NotificationRepository repository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final com.cfap.ministrytrack.auth.AuthProperties props;
+
+    public NotificationController(NotificationRepository repository, org.springframework.jdbc.core.JdbcTemplate jdbc, com.cfap.ministrytrack.auth.AuthProperties props) {
+        this.repository = repository; this.jdbc = jdbc; this.props = props;
+    }
+
+    @GetMapping("/preferences")
+    public ApiResponse<Preferences> preferences() {
+        Boolean on = jdbc.queryForObject("select email_notifications from users where id = ?", Boolean.class, me());
+        return ApiResponse.ok(new Preferences(Boolean.TRUE.equals(on), props.mailEnabled()));
+    }
+
+    @PutMapping("/preferences")
+    @Transactional
+    public ApiResponse<Preferences> updatePreferences(@jakarta.validation.Valid @RequestBody PreferencesForm body) {
+        jdbc.update("update users set email_notifications = ? where id = ?", body.emailEnabled(), me());
+        return ApiResponse.ok(new Preferences(body.emailEnabled(), props.mailEnabled()));
+    }
 
     private static UUID me() { return SecurityUtils.currentUserId().orElseThrow(); }
 

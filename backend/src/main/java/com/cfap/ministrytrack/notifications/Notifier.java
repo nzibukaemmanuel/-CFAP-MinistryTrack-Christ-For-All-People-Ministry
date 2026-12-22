@@ -14,20 +14,23 @@ import org.springframework.stereotype.Component;
 public class Notifier {
     private final NotificationRepository notifications;
     private final JdbcTemplate jdbc;
+    private final NotificationMailer mailer;
 
-    public Notifier(NotificationRepository notifications, JdbcTemplate jdbc) { this.notifications = notifications; this.jdbc = jdbc; }
+    public Notifier(NotificationRepository notifications, JdbcTemplate jdbc, NotificationMailer mailer) { this.notifications = notifications; this.jdbc = jdbc; this.mailer = mailer; }
 
     public void toUser(UUID userId, UUID actorId, String type, String title, String message, String entityType, UUID entityId) {
         if (userId == null || userId.equals(actorId)) return; // never notify people about their own actions
         String key = type + ":" + entityId + ":" + System.currentTimeMillis();
         if (notifications.existsByUserIdAndDedupeKey(userId, key)) return;
         notifications.save(new Notification(userId, type, title, message, entityType, entityId, key));
+        mailer.afterCommit(userId, title);
     }
 
     /** Idempotent variant for scheduled reminders: the caller supplies the key, so the same reminder is sent at most once per key. */
     public boolean toUserOnce(UUID userId, String key, String type, String title, String message, String entityType, UUID entityId) {
         if (userId == null || notifications.existsByUserIdAndDedupeKey(userId, key)) return false;
         notifications.save(new Notification(userId, type, title, message, entityType, entityId, key));
+        mailer.afterCommit(userId, title);
         return true;
     }
 
