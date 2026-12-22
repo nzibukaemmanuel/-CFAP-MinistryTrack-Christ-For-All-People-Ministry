@@ -34,6 +34,16 @@ describe('NotificationsApi', () => {
     expect(api.unread()).toBe(1);
   });
 
+  it('reads and saves the email preference', () => {
+    let result: unknown;
+    api.setEmail(false).subscribe(r => (result = r));
+    const req = http.expectOne('/api/v1/notifications/preferences');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ emailEnabled: false });
+    req.flush({ success: true, data: { emailEnabled: false, emailAvailable: true }, timestamp: '' });
+    expect(result).toEqual({ emailEnabled: false, emailAvailable: true });
+  });
+
   it('links a notification to its record', () => {
     const n = (entityType: string): AppNotification => ({ id: 'n', type: 't', title: 'x', entityType, entityId: 'e1', read: false, createdAt: '' });
     expect(notificationLink(n('ACTIVITY'))).toEqual(['/activities', 'e1']);

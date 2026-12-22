@@ -14,7 +14,7 @@ inside the compose network (`docker-compose.prod.yml` removes their published po
    - `JWT_SECRET` - 48+ random bytes, e.g. `openssl rand -base64 48` (startup fails without it in `prod`)
    - `CORS_ALLOWED_ORIGINS` and `APP_BASE_URL` - the public HTTPS origin, e.g. `https://ministry.example.org`
    - `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` - first System Administrator (used only while no users exist)
-   - `MAIL_ENABLED=true` and `SMTP_*` so password-reset emails are sent
+   - `MAIL_ENABLED=true` and `SMTP_*` so password-reset emails and (optional, user-controlled) notification emails are sent
 3. Start: `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production up -d --build`
 4. Sign in with the bootstrap account, choose a new password, then remove the bootstrap variables from `.env.production`
    and re-run step 3.

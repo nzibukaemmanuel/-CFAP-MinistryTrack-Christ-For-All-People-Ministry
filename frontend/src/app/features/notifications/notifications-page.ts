@@ -5,7 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PageResponse } from '../../core/models/api.models';
 import { errorMessage } from '../../shared/util/errors';
-import { AppNotification, NotificationsApi, notificationLink } from './notifications.api';
+import { AppNotification, NotificationsApi, notificationLink, NotificationPreferences } from './notifications.api';
 
 @Component({
   selector: 'app-notifications-page',
@@ -20,6 +20,16 @@ import { AppNotification, NotificationsApi, notificationLink } from './notificat
           <button type="button" class="btn-ghost" [disabled]="api.unread() === 0" (click)="readAll()">Mark all as read</button>
         </div>
       </div>
+      @if (prefs(); as pr) {
+        <div class="card flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+          <label class="flex items-center gap-2">
+            <input type="checkbox" [checked]="pr.emailEnabled" [disabled]="!pr.emailAvailable" (change)="toggleEmail($event)" />
+            Email me when I have a new notification
+          </label>
+          @if (!pr.emailAvailable) { <span class="text-muted">Email delivery is not set up for this church yet.</span> }
+          @else { <span class="text-muted">Emails contain only the title and a link; details stay behind your sign-in.</span> }
+        </div>
+      }
       <div class="card">
         @if (loading()) { <div class="skeleton m-4 h-20"></div> }
         @else if (error()) { <p role="alert" class="p-4 text-danger">{{ error() }} <button type="button" class="ml-2 underline" (click)="load()">Retry</button></p> }
@@ -59,11 +69,18 @@ export class NotificationsPage {
   protected readonly page = signal<PageResponse<AppNotification> | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly prefs = signal<NotificationPreferences | null>(null);
   private pageNo = 0;
 
   constructor() {
     this.unreadOnly.valueChanges.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => { this.pageNo = 0; this.load(); });
     this.load();
+    this.api.preferences().subscribe({ next: x => this.prefs.set(x), error: () => undefined });
+  }
+
+  protected toggleEmail(ev: Event): void {
+    const on = (ev.target as HTMLInputElement).checked;
+    this.api.setEmail(on).subscribe({ next: x => this.prefs.set(x), error: e => { this.error.set(errorMessage(e)); this.prefs.update(x => x && { ...x }); } });
   }
 
   protected go(p: number): void { this.pageNo = p; this.load(); }

@@ -139,6 +139,7 @@ Aggregate figures only. Visible to the ministry's own leader (`OUTREACH_SUBMIT`)
 | GET | `/notifications?unreadOnly=&page=&size=` | the caller's own notifications only |
 | GET | `/notifications/unread-count` | `{count}` |
 | POST | `/notifications/{id}/read` | 404 for someone else's notification |
+| GET/PUT | `/notifications/preferences` | `{emailEnabled}`; returns `{emailEnabled,emailAvailable}`. Email copies (title and link only) are sent after commit only when `MAIL_ENABLED=true`, SMTP is set and the user has not opted out |
 | POST | `/notifications/read-all` | `{updated}` |
 | GET | `/dashboard` | `scope` CHURCH / MINISTRY / PERSONAL; sections are omitted (not zero) when the caller lacks the permission: `activitiesByStatus`, `upcoming`, `pending.{activitiesToApprove,reportsToReview,budgetsToDecide}`, `finance` (FINANCE_VIEW), `attendanceTrend` (6 months), `activeUsers` (USER_MANAGE) |
 | GET | `/exports/{dataset}?format=csv\|xlsx\|pdf&ministryId=&from=&to=` | `EXPORT_DATA`. Datasets `activities`, `reports`, `objectives`, `finance` (ministryId required), `participation` (ministryId required), `outreach` (no ministryId = church-wide, `ANALYTICS_CHURCH`). 400 `INVALID_FORMAT` / `MINISTRY_REQUIRED`, 404 `UNKNOWN_DATASET`, 403 when the underlying data is not visible to the caller. Audited as `DATA_EXPORTED` |

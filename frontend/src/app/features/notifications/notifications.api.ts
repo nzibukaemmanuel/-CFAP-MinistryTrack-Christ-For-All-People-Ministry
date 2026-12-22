@@ -5,6 +5,8 @@ import { ApiResponse, PageResponse } from '../../core/models/api.models';
 
 export interface AppNotification { id: string; type: string; title: string; message?: string; entityType?: string; entityId?: string; read: boolean; createdAt: string; }
 
+export interface NotificationPreferences { emailEnabled: boolean; emailAvailable: boolean; }
+
 const unwrap = <T>() => map((r: ApiResponse<T>) => r.data);
 
 /** In-app notifications for the signed-in user. Keeps a shared unread counter for the header bell. */
@@ -19,6 +21,10 @@ export class NotificationsApi {
   }
   refreshCount(): void {
     this.http.get<ApiResponse<{ count: number }>>('/api/v1/notifications/unread-count').pipe(unwrap()).subscribe({ next: c => this.unread.set(c.count), error: () => undefined });
+  }
+  preferences(): Observable<NotificationPreferences> { return this.http.get<ApiResponse<NotificationPreferences>>('/api/v1/notifications/preferences').pipe(unwrap()); }
+  setEmail(emailEnabled: boolean): Observable<NotificationPreferences> {
+    return this.http.put<ApiResponse<NotificationPreferences>>('/api/v1/notifications/preferences', { emailEnabled }).pipe(unwrap());
   }
   markRead(id: string): Observable<AppNotification> {
     return this.http.post<ApiResponse<AppNotification>>(`/api/v1/notifications/${id}/read`, {}).pipe(unwrap(), tap(() => this.refreshCount()));
