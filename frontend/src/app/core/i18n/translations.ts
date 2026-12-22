@@ -44,6 +44,8 @@ const T: Record<string, [string, string, string, string]> = {
   'Change password': ['Hindura ijambobanga', 'Changer le mot de passe', 'Badilisha nenosiri', 'Kyusa ekigambo eky\'ekyama'],
   'New password': ['Ijambobanga rishya', 'Nouveau mot de passe', 'Nenosiri jipya', 'Ekigambo ekipya'],
   'Current password': ['Ijambobanga risanzwe', 'Mot de passe actuel', 'Nenosiri la sasa', 'Ekigambo eky\'ekyama ekiriwo'],
+  'Show': ['Erekana', 'Afficher', 'Onyesha', 'Laga'],
+  'Hide': ['Hisha', 'Masquer', 'Ficha', 'Kweka'],
   // common actions
   'Cancel': ['Bireke', 'Annuler', 'Ghairi', 'Sazaamu'],
   'Save': ['Bika', 'Enregistrer', 'Hifadhi', 'Tereka'],

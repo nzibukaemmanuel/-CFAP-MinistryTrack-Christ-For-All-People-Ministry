@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../shared/util/errors';
+import { PasswordToggle } from '../../shared/components/password-toggle';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PasswordToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 class="mb-4 text-lg font-semibold">Sign in</h2>
@@ -22,7 +23,7 @@ import { errorMessage } from '../../shared/util/errors';
       </div>
       <div class="field">
         <label for="password">Password</label>
-        <input id="password" type="password" formControlName="password" autocomplete="current-password" class="input"
+        <input id="password" type="password" appPasswordToggle formControlName="password" autocomplete="current-password" class="input"
                [class.invalid]="invalid('password')" [attr.aria-invalid]="invalid('password')" />
         @if (invalid('password')) { <p class="field-error">Password is required.</p> }
       </div>

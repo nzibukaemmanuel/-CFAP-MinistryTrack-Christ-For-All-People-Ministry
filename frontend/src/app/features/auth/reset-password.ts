@@ -5,11 +5,12 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
+import { PasswordToggle } from '../../shared/components/password-toggle';
 import { PASSWORD_HINT, matchesControl, passwordPolicy } from '../../shared/util/validators';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PasswordToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 class="mb-4 text-lg font-semibold">Choose a new password</h2>
@@ -21,14 +22,14 @@ import { PASSWORD_HINT, matchesControl, passwordPolicy } from '../../shared/util
         @if (error()) { <div role="alert" class="rounded-lg bg-danger/10 p-3 text-sm text-danger">{{ error() }}</div> }
         <div class="field">
           <label for="np">New password</label>
-          <input id="np" type="password" formControlName="newPassword" autocomplete="new-password" class="input"
+          <input id="np" type="password" appPasswordToggle formControlName="newPassword" autocomplete="new-password" class="input"
                  [class.invalid]="form.controls.newPassword.invalid && form.controls.newPassword.touched" />
           <p class="mt-1 text-xs text-muted">{{ hint }}</p>
           @if (form.controls.newPassword.invalid && form.controls.newPassword.touched) { <p class="field-error">Password does not meet the requirements.</p> }
         </div>
         <div class="field">
           <label for="cp">Confirm password</label>
-          <input id="cp" type="password" formControlName="confirm" autocomplete="new-password" class="input"
+          <input id="cp" type="password" appPasswordToggle formControlName="confirm" autocomplete="new-password" class="input"
                  [class.invalid]="form.controls.confirm.invalid && form.controls.confirm.touched" />
           @if (form.controls.confirm.hasError('mismatch') && form.controls.confirm.touched) { <p class="field-error">Passwords do not match.</p> }
         </div>
