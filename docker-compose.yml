@@ -35,6 +35,8 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:18081}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      CFAP_SCAN_ENABLED: ${SCAN_ENABLED:-false}
+      CFAP_SCAN_HOST: clamav
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       MAIL_FROM: ${MAIL_FROM:-no-reply@localhost}
       SPRING_MAIL_HOST: ${SMTP_HOST:-}
@@ -48,6 +50,20 @@ services:
     ports:
       - "127.0.0.1:${BACKEND_PORT:-18080}:8080"
 
+  # Optional virus scanner. Start with: docker compose --profile scan up -d   and set SCAN_ENABLED=true in .env
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["scan"]
+    restart: unless-stopped
+    volumes:
+      - clamdb:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
   frontend:
     build: ./frontend
     restart: unless-stopped
@@ -59,3 +75,4 @@ services:
 volumes:
   pgdata:
   uploads:
+  clamdb:

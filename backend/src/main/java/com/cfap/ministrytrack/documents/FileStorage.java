@@ -30,9 +30,11 @@ public class FileStorage {
             "txt", "text/plain");
 
     private final Path root;
+    private final VirusScanner scanner;
 
-    public FileStorage(@Value("${cfap.storage.dir:./data/uploads}") String dir) {
+    public FileStorage(@Value("${cfap.storage.dir:./data/uploads}") String dir, VirusScanner scanner) {
         this.root = Path.of(dir).toAbsolutePath().normalize();
+        this.scanner = scanner;
     }
 
     public record Stored(String key, String fileName, String contentType, long size) { }
@@ -52,6 +54,7 @@ public class FileStorage {
         try (InputStream in = file.getInputStream()) {
             byte[] head = in.readNBytes(8);
             if (!matches(ext, head)) throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FILE_CONTENT_MISMATCH", "The file content does not match its extension");
+            try (InputStream scan = file.getInputStream()) { scanner.check(scan, name); }
             String key = UUID.randomUUID().toString();
             Path target = resolve(key);
             Files.createDirectories(target.getParent());

@@ -94,7 +94,7 @@ public class ExportService {
             rows.add(List.of(s(o.scope()), s(o.ministryName()), s(o.title()), s(o.status()), s(o.startDate()), s(o.endDate()),
                     o.progressPercent() == null ? "" : String.format(java.util.Locale.ROOT, "%.0f%%", o.progressPercent()), String.valueOf(o.indicatorCount())));
         }
-        return new ExportTable("Objectives and KPIs", List.of("Scope", "Ministry", "Objective", "Status", "Starts", "Ends", "Progress", "Indicators"), rows);
+        return new ExportTable("Objectives and KPIs", List.of("Scope", "Department", "Objective", "Status", "Starts", "Ends", "Progress", "Indicators"), rows);
     }
 
     private ExportTable finance(UUID ministryId) {
