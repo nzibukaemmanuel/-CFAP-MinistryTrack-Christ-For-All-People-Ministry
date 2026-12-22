@@ -6,6 +6,7 @@ import { BrandingService } from '../../core/services/branding.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
 
+interface Switches { defaultRequiresApproval: boolean; emailNotifications: boolean }
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Church name, product name, brand colours and currency (System Administrator). Changes apply to the whole system and the public portal. */
@@ -38,6 +39,13 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
           <div class="field"><label for="s-cur">Currency</label><input id="s-cur" class="input uppercase" formControlName="currency" maxlength="3" />
             @if (bad('currency')) { <p class="field-error">3 letters, e.g. RWF.</p> }</div>
         </div>
+        <fieldset class="space-y-3 border-t border-line pt-4">
+          <legend class="text-sm font-semibold">How the system operates</legend>
+          <label class="flex items-start gap-3 text-sm"><input type="checkbox" class="mt-1" formControlName="defaultRequiresApproval" />
+            <span><span class="font-medium">New activities need approval</span><br /><span class="text-muted">When on, a submitted activity waits for the pastor or administrator. When off, it is approved as soon as the leader submits it. Activities already created keep the rule they were created under.</span></span></label>
+          <label class="flex items-start gap-3 text-sm"><input type="checkbox" class="mt-1" formControlName="emailNotifications" />
+            <span><span class="font-medium">Send email copies of notifications</span><br /><span class="text-muted">The master switch. Email also needs the mail server to be configured, and each person can still opt out on their Notifications page.</span></span></label>
+        </fieldset>
         <div class="flex gap-2"><button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save settings' }}</button></div>
       </form>
     </section>`,
@@ -55,10 +63,12 @@ export class SettingsPage {
     primaryColor: ['#1D3461', [Validators.required, Validators.pattern(HEX)]],
     accentColor: ['#B8892F', [Validators.required, Validators.pattern(HEX)]],
     currency: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)]],
+    defaultRequiresApproval: [true],
+    emailNotifications: [false],
   });
 
   constructor() {
-    this.http.get<ApiResponse<Branding>>('/api/v1/settings').subscribe({
+    this.http.get<ApiResponse<Branding & Switches>>('/api/v1/settings').subscribe({
       next: r => this.form.patchValue(r.data), error: e => this.error.set(errorMessage(e)),
     });
   }
@@ -70,7 +80,7 @@ export class SettingsPage {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     this.saving.set(true); this.error.set(null);
-    this.http.put<ApiResponse<Branding>>('/api/v1/settings', { ...this.form.getRawValue(), currency: this.form.controls.currency.value.toUpperCase() }).subscribe({
+    this.http.put<ApiResponse<Branding & Switches>>('/api/v1/settings', { ...this.form.getRawValue(), currency: this.form.controls.currency.value.toUpperCase() }).subscribe({
       next: r => { this.saving.set(false); this.branding.apply(r.data); this.toast.success('Settings saved.'); },
       error: e => { this.saving.set(false); this.error.set(errorMessage(e)); },
     });

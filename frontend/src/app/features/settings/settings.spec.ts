@@ -10,7 +10,7 @@ describe('SettingsPage', () => {
     const f = TestBed.createComponent(SettingsPage);
     f.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    const cur = { appName: 'A', churchName: 'C', churchAbbreviation: 'CF', primaryColor: '#112233', accentColor: '#445566', currency: 'rwf' };
+    const cur = { appName: 'A', churchName: 'C', churchAbbreviation: 'CF', primaryColor: '#112233', accentColor: '#445566', currency: 'rwf', defaultRequiresApproval: true, emailNotifications: false };
     http.expectOne('/api/v1/settings').flush({ success: true, data: cur, timestamp: '' });
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
@@ -24,5 +24,7 @@ describe('SettingsPage', () => {
     const req = http.expectOne(r => r.method === 'PUT' && r.url === '/api/v1/settings');
     expect(req.request.body.primaryColor).toBe('#AABBCC');
     expect(req.request.body.currency).toBe('RWF');
+    expect(req.request.body.defaultRequiresApproval).toBe(true);
+    expect(req.request.body.emailNotifications).toBe(false);
   });
 });

@@ -23,6 +23,11 @@ import org.springframework.mail.javamail.JavaMailSender;
 
 class NotificationEmailTest extends IntegrationTestBase {
     @Autowired JdbcTemplate jdbc;
+    @Autowired com.cfap.ministrytrack.settings.SettingsService settings;
+
+    private void masterSwitch(boolean on) {
+        jdbc.update("update system_settings set setting_value = ? where setting_key = 'notifications.email_enabled'", String.valueOf(on));
+    }
 
     @SuppressWarnings("unchecked")
     private NotificationMailer mailer(JavaMailSender sender, boolean enabled) {
@@ -32,13 +37,14 @@ class NotificationEmailTest extends IntegrationTestBase {
         org.mockito.Mockito.when(props.mailEnabled()).thenReturn(enabled);
         org.mockito.Mockito.when(props.mailFrom()).thenReturn("no-reply@example.org");
         org.mockito.Mockito.when(props.appBaseUrl()).thenReturn("https://ministry.example.org");
-        return new NotificationMailer(p, props, jdbc);
+        return new NotificationMailer(p, props, jdbc, settings);
     }
 
     @Test
     void emailCarriesOnlyTheTitleAndALinkAndRespectsTheOptOut() throws Exception {
         User u = createUser("MINISTRY_LEADER");
         String token = token(u);
+        masterSwitch(true);
         JavaMailSender sender = mock(JavaMailSender.class);
         NotificationMailer m = mailer(sender, true);
 
@@ -56,6 +62,19 @@ class NotificationEmailTest extends IntegrationTestBase {
         JavaMailSender second = mock(JavaMailSender.class);
         mailer(second, true).deliver(u.getId(), "Budget approved");
         verify(second, never()).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void theAdministratorsMasterSwitchStopsAllEmail() {
+        User u = createUser("MINISTRY_LEADER");
+        masterSwitch(false);
+        JavaMailSender sender = mock(JavaMailSender.class);
+        mailer(sender, true).deliver(u.getId(), "Anything");
+        verify(sender, never()).send(any(SimpleMailMessage.class));
+        masterSwitch(true);
+        mailer(sender, true).deliver(u.getId(), "Anything");
+        verify(sender).send(any(SimpleMailMessage.class));
+        masterSwitch(false);
     }
 
     @Test

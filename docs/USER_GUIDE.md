@@ -53,3 +53,12 @@ Under **Settings** you change the system name, church name, abbreviation, brand 
 ## Good to know
 - Everything important is recorded in the audit log: approvals, budget decisions, named attendance views and exports.
 - Sessions end after inactivity of the refresh token; sign in again if asked.
+
+## Settings: how the system operates (System Administrator)
+
+On **Settings**, two switches control behaviour, not just appearance:
+
+- **New activities need approval.** On (the default), a submitted activity waits for the pastor or administrator. Off, it is approved as soon as the leader submits it. The rule is fixed when an activity is created, so changing the switch never re-routes activities that already exist.
+- **Send email copies of notifications.** The master switch for email. Email also needs the mail server configured, and each person can still opt out on their Notifications page.
+
+Every change is recorded in the audit log.

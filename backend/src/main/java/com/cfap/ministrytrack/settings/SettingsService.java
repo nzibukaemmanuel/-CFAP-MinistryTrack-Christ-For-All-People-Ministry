@@ -15,6 +15,14 @@ public class SettingsService {
         this.repository = repository;
     }
 
+    /** A boolean system setting; the fallback applies when the row is missing or not "true"/"false". */
+    @Transactional(readOnly = true)
+    public boolean flag(String key, boolean fallback) {
+        return repository.findById(key).map(SystemSetting::getValue)
+                .map(v -> "true".equalsIgnoreCase(v) ? Boolean.TRUE : "false".equalsIgnoreCase(v) ? Boolean.FALSE : null)
+                .orElse(fallback);
+    }
+
     @Transactional(readOnly = true)
     public BrandingResponse branding() {
         Map<String, String> s = repository.findByPublicSettingTrue().stream()

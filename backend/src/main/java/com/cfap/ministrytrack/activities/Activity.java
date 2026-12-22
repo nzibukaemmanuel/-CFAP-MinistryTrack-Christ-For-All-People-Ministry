@@ -87,6 +87,7 @@ public class Activity {
     public Status getStatus() { return status; }
     public void setStatus(Status v) { status = v; }
     public boolean isRequiresApproval() { return requiresApproval; }
+    public void setRequiresApproval(boolean v) { requiresApproval = v; }
     public int getProgressPercent() { return progressPercent; }
     public void setProgressPercent(int v) { progressPercent = v; }
     public String getStatusReason() { return statusReason; }

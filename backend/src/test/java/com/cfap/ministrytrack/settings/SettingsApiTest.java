@@ -15,9 +15,11 @@ class SettingsApiTest extends IntegrationTestBase {
         return mvc.perform(b).andReturn().getResponse().getStatus();
     }
 
-    private static String form(String color, String currency) {
+    private static String form(String color, String currency) { return form(color, currency, "null", "null"); }
+
+    private static String form(String color, String currency, String email, String approval) {
         return "{\"appName\":\"CFAP MinistryTrack\",\"churchName\":\"Christ For All People Ministry\",\"churchAbbreviation\":\"CFAP\",\"primaryColor\":\"" + color
-                + "\",\"accentColor\":\"#B8892F\",\"currency\":\"" + currency + "\"}";
+                + "\",\"accentColor\":\"#B8892F\",\"currency\":\"" + currency + "\",\"emailNotifications\":" + email + ",\"defaultRequiresApproval\":" + approval + "}";
     }
 
     @Test
@@ -33,4 +35,23 @@ class SettingsApiTest extends IntegrationTestBase {
         assertThat(branding).contains("USD");
         assertThat(save(admin, form("#1D3461", "RWF"))).isEqualTo(200);
     }
+
+    @Test
+    void theDefaultApprovalSettingDecidesHowNewActivitiesAreRouted() throws Exception {
+        String admin = token(createUser("SYSTEM_ADMIN"));
+        try {
+            assertThat(save(admin, form("#1D3461", "RWF", "false", "false"))).isEqualTo(200);
+            String view = mvc.perform(get("/api/v1/settings").header("Authorization", bearer(admin))).andReturn().getResponse().getContentAsString();
+            assertThat(view).contains("\"defaultRequiresApproval\":false").contains("\"emailNotifications\":false");
+            assertThat(settings.flag("approval.default_requires_church_approval", true)).isFalse();
+            // an omitted switch leaves the stored value alone
+            assertThat(save(admin, form("#1D3461", "RWF"))).isEqualTo(200);
+            assertThat(settings.flag("approval.default_requires_church_approval", true)).isFalse();
+        } finally {
+            save(admin, form("#1D3461", "RWF", "false", "true"));
+        }
+        assertThat(settings.flag("approval.default_requires_church_approval", false)).isTrue();
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired SettingsService settings;
 }

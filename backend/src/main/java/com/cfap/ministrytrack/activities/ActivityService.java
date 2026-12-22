@@ -54,12 +54,14 @@ public class ActivityService {
     private final ActivityAccess access;
     private final AuditService audit;
     private final com.cfap.ministrytrack.notifications.Notifier notifier;
+    private final com.cfap.ministrytrack.settings.SettingsService settings;
 
     public ActivityService(ActivityRepository activities, ActivityCategoryRepository categories, ActivityAssignmentRepository assignments,
                            ActivityTaskRepository tasks, ActivityProgressRepository progress, ActivityApprovalRepository approvals,
                            MinistryRepository ministries, UserRepository users, MinistryAccess ministryAccess, ActivityAccess access,
-                           AuditService audit, com.cfap.ministrytrack.notifications.Notifier notifier) {
-        this.notifier = notifier;
+                           AuditService audit, com.cfap.ministrytrack.notifications.Notifier notifier,
+                           com.cfap.ministrytrack.settings.SettingsService settings) {
+        this.notifier = notifier; this.settings = settings;
         this.activities = activities; this.categories = categories; this.assignments = assignments; this.tasks = tasks;
         this.progress = progress; this.approvals = approvals; this.ministries = ministries; this.users = users;
         this.ministryAccess = ministryAccess; this.access = access; this.audit = audit;
@@ -102,6 +104,7 @@ public class ActivityService {
         if (!m.isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "Activities cannot be planned for an inactive department");
         User me = currentUser();
         Activity a = new Activity(m, category(f.categoryId()), me, me);
+        a.setRequiresApproval(settings.flag("approval.default_requires_church_approval", true)); // fixed at creation: later changes never re-route existing activities
         apply(a, f);
         activities.save(a);
         log(a, ActivityProgress.Type.STATUS_CHANGE, null, Activity.Status.DRAFT, null, "Activity created");

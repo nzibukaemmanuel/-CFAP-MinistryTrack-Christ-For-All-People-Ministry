@@ -29,7 +29,12 @@ public class SettingsController {
                                @NotBlank @Size(max = 12) String churchAbbreviation,
                                @NotBlank @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Use a colour like #1D3461") String primaryColor,
                                @NotBlank @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Use a colour like #B8892F") String accentColor,
-                               @NotBlank @Pattern(regexp = "^[A-Za-z]{3}$", message = "Use a 3-letter currency code such as RWF") String currency) { }
+                               @NotBlank @Pattern(regexp = "^[A-Za-z]{3}$", message = "Use a 3-letter currency code such as RWF") String currency,
+                               Boolean emailNotifications, Boolean defaultRequiresApproval) { }
+
+    /** What the administrator sees: branding plus the two operating switches. */
+    public record AdminSettings(String appName, String churchName, String churchAbbreviation, String primaryColor, String accentColor, String currency,
+                                boolean emailNotifications, boolean defaultRequiresApproval) { }
 
     private final JdbcTemplate jdbc;
     private final SettingsService settings;
@@ -42,11 +47,17 @@ public class SettingsController {
     }
 
     @GetMapping
-    public ApiResponse<BrandingResponse> get() { return ApiResponse.ok(settings.branding()); }
+    public ApiResponse<AdminSettings> get() { return ApiResponse.ok(view()); }
+
+    private AdminSettings view() {
+        BrandingResponse b = settings.branding();
+        return new AdminSettings(b.appName(), b.churchName(), b.churchAbbreviation(), b.primaryColor(), b.accentColor(), b.currency(),
+                settings.flag("notifications.email_enabled", false), settings.flag("approval.default_requires_church_approval", true));
+    }
 
     @PutMapping
     @Transactional
-    public ApiResponse<BrandingResponse> update(@Valid @RequestBody SettingsForm f) {
+    public ApiResponse<AdminSettings> update(@Valid @RequestBody SettingsForm f) {
         StringBuilder changed = new StringBuilder();
         put("app.name", f.appName().trim(), changed);
         put("church.name", f.churchName().trim(), changed);
@@ -54,8 +65,10 @@ public class SettingsController {
         put("branding.primary_color", f.primaryColor(), changed);
         put("branding.accent_color", f.accentColor(), changed);
         put("finance.currency", f.currency().toUpperCase(), changed);
+        if (f.emailNotifications() != null) put("notifications.email_enabled", f.emailNotifications().toString(), changed);
+        if (f.defaultRequiresApproval() != null) put("approval.default_requires_church_approval", f.defaultRequiresApproval().toString(), changed);
         if (!changed.isEmpty()) audit.record("SETTINGS_UPDATED", "SYSTEM_SETTING", "branding", changed.toString());
-        return ApiResponse.ok(settings.branding());
+        return ApiResponse.ok(view());
     }
 
     private void put(String key, String value, StringBuilder changed) {

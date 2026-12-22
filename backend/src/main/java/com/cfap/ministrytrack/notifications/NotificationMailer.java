@@ -26,10 +26,12 @@ public class NotificationMailer {
     private final ObjectProvider<JavaMailSender> sender;
     private final AuthProperties props;
     private final JdbcTemplate jdbc;
+    private final com.cfap.ministrytrack.settings.SettingsService settings;
     private final ExecutorService pool = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "notification-mailer"); t.setDaemon(true); return t; });
 
-    public NotificationMailer(ObjectProvider<JavaMailSender> sender, AuthProperties props, JdbcTemplate jdbc) {
-        this.sender = sender; this.props = props; this.jdbc = jdbc;
+    public NotificationMailer(ObjectProvider<JavaMailSender> sender, AuthProperties props, JdbcTemplate jdbc,
+                              com.cfap.ministrytrack.settings.SettingsService settings) {
+        this.sender = sender; this.props = props; this.jdbc = jdbc; this.settings = settings;
     }
 
     public void afterCommit(UUID userId, String title) {
@@ -47,7 +49,7 @@ public class NotificationMailer {
     void deliver(UUID userId, String title) {
         try {
             JavaMailSender s = sender.getIfAvailable();
-            if (s == null) return;
+            if (s == null || !settings.flag("notifications.email_enabled", false)) return; // administrator's master switch
             List<String> to = jdbc.query("select email from users where id = ? and enabled = true and email_notifications = true", (rs, i) -> rs.getString(1), userId);
             if (to.isEmpty()) return;
             SimpleMailMessage m = new SimpleMailMessage();

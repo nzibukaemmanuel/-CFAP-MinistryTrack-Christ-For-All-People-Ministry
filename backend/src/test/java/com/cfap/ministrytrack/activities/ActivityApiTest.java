@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 
 class ActivityApiTest extends IntegrationTestBase {
     private static final MediaType JSON = MediaType.APPLICATION_JSON;
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** A ministry with a leader and members, plus tokens for everyone involved. */
     private record Setup(String pastor, String leader, String member, String outsider, User memberUser, User leaderUser, String ministryId) { }
@@ -88,6 +89,21 @@ class ActivityApiTest extends IntegrationTestBase {
         assertThat((List<?>) JsonPath.read(done, "$.data.history")).hasSize(6);
         assertThat((List<?>) JsonPath.read(done, "$.data.approvals")).hasSize(1);
         assertThat(code(act(id, s.leader, "CANCEL", "too late"))).isEqualTo("ILLEGAL_TRANSITION");
+    }
+
+    @Test
+    void whenTheChurchDoesNotRequireApprovalANewActivitySkipsIt() throws Exception {
+        Setup s = setup();
+        String before = create(s, "Needs approval", 8, null); // created under the default (approval required)
+        jdbc.update("update system_settings set setting_value = 'false' where setting_key = 'approval.default_requires_church_approval'");
+        try {
+            String id = create(s, "Prayer breakfast", 9, null);
+            assertThat(statusOf(act(id, s.leader, "SUBMIT", null))).isEqualTo("APPROVED");
+            // an activity created earlier keeps the rule it was created under
+            assertThat(statusOf(act(before, s.leader, "SUBMIT", null))).isEqualTo("SUBMITTED");
+        } finally {
+            jdbc.update("update system_settings set setting_value = 'true' where setting_key = 'approval.default_requires_church_approval'");
+        }
     }
 
     @Test
