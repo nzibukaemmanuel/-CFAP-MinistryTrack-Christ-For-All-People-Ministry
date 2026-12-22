@@ -25,7 +25,7 @@ import { Dashboard, DashboardApi } from '../dashboard/dashboard.api';
       @if (error()) { <p role="alert" class="text-danger">{{ error() }}</p> }
       @else if (d(); as d) {
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          @if (d.ministries !== undefined) { <div class="card p-4"><p class="text-sm text-muted">{{ d.scope === 'CHURCH' ? 'Active ministries' : 'Ministries you lead' }}</p><p class="text-3xl font-bold">{{ d.ministries }}</p></div> }
+          @if (d.ministries !== undefined) { <div class="card p-4"><p class="text-sm text-muted">{{ d.scope === 'CHURCH' ? 'Active departments' : 'Departments you lead' }}</p><p class="text-3xl font-bold">{{ d.ministries }}</p></div> }
           @if (d.activeUsers !== undefined) { <div class="card p-4"><p class="text-sm text-muted">Active users</p><p class="text-3xl font-bold">{{ d.activeUsers }}</p></div> }
           @if (d.pending?.activitiesToApprove !== undefined) { <a routerLink="/activities" [queryParams]="{ status: 'SUBMITTED' }" class="card p-4 hover:bg-brand/5"><p class="text-sm text-muted">Activities awaiting approval</p><p class="text-3xl font-bold">{{ d.pending?.activitiesToApprove }}</p></a> }
           @if (d.pending?.reportsToReview !== undefined) { <a routerLink="/reports" class="card p-4 hover:bg-brand/5"><p class="text-sm text-muted">Reports awaiting review</p><p class="text-3xl font-bold">{{ d.pending?.reportsToReview }}</p></a> }

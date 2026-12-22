@@ -78,8 +78,8 @@ public class OutreachService {
 
     @Transactional
     public OutreachDto submit(UUID ministryId, OutreachForm f) {
-        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Ministry not found"));
-        if (!ministryAccess.canView(m)) throw new NotFoundException("Ministry not found");
+        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Department not found"));
+        if (!ministryAccess.canView(m)) throw new NotFoundException("Department not found");
         if (!SecurityUtils.hasAuthority("OUTREACH_SUBMIT") || !ministryAccess.isLeader(m)) throw denied();
         IndicatorDto ind = INDICATORS.get(f.indicator());
         if (ind == null) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNKNOWN_INDICATOR", "Choose one of the listed indicators");
@@ -92,7 +92,7 @@ public class OutreachService {
         OutreachRecord r = new OutreachRecord(m, users.findById(SecurityUtils.currentUserId().orElseThrow()).orElseThrow());
         if (f.activityId() != null) {
             Activity a = activities.findById(f.activityId()).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_ACTIVITY", "Unknown activity"));
-            if (!a.getMinistry().getId().equals(m.getId())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_ACTIVITY", "The activity belongs to another ministry");
+            if (!a.getMinistry().getId().equals(m.getId())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_ACTIVITY", "The activity belongs to another department");
             r.setActivity(a);
         }
         r.setRecordType(f.type()); r.setIndicator(f.indicator()); r.setPeriodStart(f.periodStart()); r.setPeriodEnd(f.periodEnd());
@@ -147,7 +147,7 @@ public class OutreachService {
 
     /** The ministry's own leader (with outreach permission) or church leadership; everyone else gets 403. */
     private Ministry viewable(UUID ministryId) {
-        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Ministry not found"));
+        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Department not found"));
         boolean leader = SecurityUtils.hasAuthority("OUTREACH_SUBMIT") && ministryAccess.isLeader(m);
         if (!leader && !church()) throw denied();
         return m;

@@ -15,7 +15,7 @@ public class OpenApiConfig {
     OpenAPI ministryTrackOpenApi() {
         return new OpenAPI()
                 .info(new Info().title("CFAP MinistryTrack API").version("v1")
-                        .description("Ministry planning, monitoring and reporting for Christ For All People Ministry"))
+                        .description("Department planning, monitoring and reporting for Christ For All People Ministry"))
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));

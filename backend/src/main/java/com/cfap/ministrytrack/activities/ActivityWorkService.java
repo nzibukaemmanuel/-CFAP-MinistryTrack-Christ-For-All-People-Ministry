@@ -132,7 +132,7 @@ public class ActivityWorkService {
         for (UUID id : new java.util.LinkedHashSet<>(r.objectiveIds())) {
             var o = objectives.findById(id).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNKNOWN_OBJECTIVE", "Objective not found"));
             boolean own = o.getScope() == com.cfap.ministrytrack.objectives.Objective.Scope.CHURCH || o.getMinistry().getId().equals(a.getMinistry().getId());
-            if (!own) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "OBJECTIVE_MISMATCH", "Only church objectives or this ministry's own objectives can be linked");
+            if (!own) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "OBJECTIVE_MISMATCH", "Only church objectives or this department's own objectives can be linked");
             boolean already = a.getObjectives().contains(o);
             if (!already && o.getStatus() != com.cfap.ministrytrack.objectives.Objective.Status.ACTIVE) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "OBJECTIVE_NOT_ACTIVE", "Only active objectives can be linked");
@@ -160,7 +160,7 @@ public class ActivityWorkService {
         User u = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "UNKNOWN_USER", "User not found"));
         boolean ok = members.existsByMinistryIdAndUserIdAndLeftOnIsNull(a.getMinistry().getId(), userId)
                 || (a.getMinistry().getLeader() != null && a.getMinistry().getLeader().getId().equals(userId));
-        if (!ok || !u.isEnabled()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_A_MEMBER", "Only active members of the ministry can be assigned");
+        if (!ok || !u.isEnabled()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_A_MEMBER", "Only active members of the department can be assigned");
         return u;
     }
 

@@ -38,7 +38,7 @@ describe('MinistryDetail', () => {
     expect(el.textContent).toContain('Assign leader');
   });
 
-  it('hides Add member on an inactive ministry', () => {
+  it('hides Add member on an inactive department', () => {
     const el = render({ ...base, status: 'INACTIVE', canManage: true, canManageMembers: true });
     expect(el.textContent).not.toContain('Add member');
     expect(el.textContent).toContain('inactive');

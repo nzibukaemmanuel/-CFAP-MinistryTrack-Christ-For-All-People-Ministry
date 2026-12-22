@@ -23,7 +23,7 @@ import { ExportMenu } from '../exports/export-menu';
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-2xl font-bold">Activities</h2>
-          <p class="text-sm text-muted">Plans, approvals and execution across ministries.</p>
+          <p class="text-sm text-muted">Plans, approvals and execution across departments.</p>
         </div>
         <div class="flex items-center gap-2">
           <app-export-menu dataset="activities" label="activities" />
@@ -34,7 +34,7 @@ import { ExportMenu } from '../exports/export-menu';
 
       <div class="card flex flex-wrap items-end gap-3 p-3">
         <div class="field min-w-52 flex-1"><label for="q">Search</label><input id="q" type="search" class="input" [formControl]="search" placeholder="Activity title" /></div>
-        <div class="field"><label for="min">Ministry</label>
+        <div class="field"><label for="min">Department</label>
           <select id="min" class="input" [formControl]="ministry"><option value="">All</option>@for (m of ministries(); track m.id) { <option [value]="m.id">{{ m.name }}</option> }</select></div>
         <div class="field"><label for="st">Status</label>
           <select id="st" class="input" [formControl]="status"><option value="">All</option>
@@ -47,7 +47,7 @@ import { ExportMenu } from '../exports/export-menu';
         <table class="w-full text-left text-sm">
           <caption class="sr-only">Activities</caption>
           <thead class="border-b border-line text-xs uppercase text-muted">
-            <tr><th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Ministry</th><th scope="col" class="p-3">When</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Progress</th></tr>
+            <tr><th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Department</th><th scope="col" class="p-3">When</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Progress</th></tr>
           </thead>
           <tbody>
             @if (loading()) {

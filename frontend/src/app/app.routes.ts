@@ -33,8 +33,8 @@ export const routes: Routes = [
       { path: 'budgets', title: 'Budgets', loadComponent: () => import('./features/finance/budgets-list').then(m => m.BudgetsList) },
       { path: 'reports', title: 'Reports', loadComponent: () => import('./features/reports/reports-list').then(m => m.ReportsList) },
       { path: 'reports/:id', title: 'Report', loadComponent: () => import('./features/reports/report-detail').then(m => m.ReportDetailPage) },
-      { path: 'ministries', title: 'Ministries', loadComponent: () => import('./features/ministries/ministries-list').then(m => m.MinistriesList) },
-      { path: 'ministries/:id', title: 'Ministry', loadComponent: () => import('./features/ministries/ministry-detail').then(m => m.MinistryDetail) },
+      { path: 'ministries', title: 'Departments', loadComponent: () => import('./features/ministries/ministries-list').then(m => m.MinistriesList) },
+      { path: 'ministries/:id', title: 'Department', loadComponent: () => import('./features/ministries/ministry-detail').then(m => m.MinistryDetail) },
       {
         path: 'users', title: 'Users', canActivate: [permissionGuard], data: { permissions: ['USER_MANAGE'] },
         loadComponent: () => import('./features/users/users-list').then(m => m.UsersList),

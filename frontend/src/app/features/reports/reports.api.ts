@@ -48,7 +48,7 @@ export class ReportsApi {
 }
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
-  DRAFT: 'Draft', SUBMITTED: 'Awaiting ministry review', UNDER_REVIEW: 'Awaiting church review', APPROVED: 'Approved', RETURNED_FOR_REVISION: 'Returned for revision',
+  DRAFT: 'Draft', SUBMITTED: 'Awaiting department review', UNDER_REVIEW: 'Awaiting church review', APPROVED: 'Approved', RETURNED_FOR_REVISION: 'Returned for revision',
 };
 export const REPORT_STATUS_CLASS: Record<ReportStatus, string> = {
   DRAFT: 'bg-muted/20 text-muted', SUBMITTED: 'bg-warning/15 text-warning', UNDER_REVIEW: 'bg-warning/15 text-warning',

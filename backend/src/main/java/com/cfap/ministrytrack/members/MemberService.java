@@ -42,11 +42,11 @@ public class MemberService {
     @Transactional
     public MemberDto add(UUID ministryId, AddMember r) {
         Ministry m = manageable(ministryId);
-        if (!m.isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "Members cannot be added to an inactive ministry");
+        if (!m.isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "Members cannot be added to an inactive department");
         MemberRole role = r.memberRole() == null ? MemberRole.MEMBER : r.memberRole();
-        if (role == MemberRole.LEADER) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USE_LEADER_ASSIGNMENT", "Assign the ministry leader through the leader endpoint");
+        if (role == MemberRole.LEADER) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USE_LEADER_ASSIGNMENT", "Assign the department leader through the leader endpoint");
         User u = users.findById(r.userId()).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "UNKNOWN_USER", "User not found"));
-        if (!u.isEnabled()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USER_DEACTIVATED", "A deactivated user cannot join a ministry");
+        if (!u.isEnabled()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USER_DEACTIVATED", "A deactivated user cannot join a department");
         MinistryMember mm = members.findByMinistryIdAndUserId(ministryId, u.getId()).orElse(null);
         if (mm != null && mm.isActive()) throw new ApiException(HttpStatus.CONFLICT, "ALREADY_MEMBER", "This user is already a member");
         if (mm == null) mm = members.save(new MinistryMember(m, u, role)); else mm.rejoin(role);
@@ -57,7 +57,7 @@ public class MemberService {
     @Transactional
     public MemberDto changeRole(UUID ministryId, UUID userId, MemberRole role) {
         manageable(ministryId);
-        if (role == MemberRole.LEADER) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USE_LEADER_ASSIGNMENT", "Assign the ministry leader through the leader endpoint");
+        if (role == MemberRole.LEADER) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USE_LEADER_ASSIGNMENT", "Assign the department leader through the leader endpoint");
         MinistryMember mm = activeMember(ministryId, userId);
         if (mm.getMemberRole() == MemberRole.LEADER) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CANNOT_CHANGE_LEADER_ROLE", "Reassign the leader before changing this role");
         mm.setMemberRole(role);
@@ -85,13 +85,13 @@ public class MemberService {
 
     private Ministry manageable(UUID ministryId) {
         Ministry m = ministries.visible(ministryId);
-        if (!access.canManageMembers(m)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the ministry leader or an administrator can manage members");
+        if (!access.canManageMembers(m)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the department leader or an administrator can manage members");
         return m;
     }
 
     private MinistryMember activeMember(UUID ministryId, UUID userId) {
         return members.findByMinistryIdAndUserId(ministryId, userId).filter(MinistryMember::isActive)
-                .orElseThrow(() -> new NotFoundException("Member not found in this ministry"));
+                .orElseThrow(() -> new NotFoundException("Member not found in this department"));
     }
 
     private static MemberDto toDto(MinistryMember mm, boolean contacts) {

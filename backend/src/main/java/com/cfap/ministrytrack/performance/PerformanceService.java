@@ -48,9 +48,9 @@ public class PerformanceService {
 
     @Transactional(readOnly = true)
     public Performance of(UUID ministryId) {
-        Ministry m = ministries.findById(ministryId).filter(access::canView).orElseThrow(() -> new NotFoundException("Ministry not found"));
+        Ministry m = ministries.findById(ministryId).filter(access::canView).orElseThrow(() -> new NotFoundException("Department not found"));
         boolean leader = access.isLeader(m);
-        if (!leader && !access.viewAll()) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Performance figures are for the ministry leader and church leadership");
+        if (!leader && !access.viewAll()) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Performance figures are for the department leader and church leadership");
         Map<Activity.Status, Long> counts = new EnumMap<>(Activity.Status.class);
         for (Object[] row : activities.countByStatusForMinistry(ministryId)) counts.put((Activity.Status) row[0], (Long) row[1]);
         if (!leader) counts.remove(Activity.Status.DRAFT); // other people's drafts are private to the planner

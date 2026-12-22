@@ -28,7 +28,7 @@ import { ExportMenu } from '../exports/export-menu';
         <table class="w-full text-left text-sm">
           <caption class="sr-only">Reports</caption>
           <thead class="border-b border-line text-xs uppercase text-muted"><tr>
-            <th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Ministry</th><th scope="col" class="p-3">Version</th><th scope="col" class="p-3">Author</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Updated</th></tr></thead>
+            <th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Department</th><th scope="col" class="p-3">Version</th><th scope="col" class="p-3">Author</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Updated</th></tr></thead>
           <tbody>
             @if (loading()) { @for (i of [1,2,3]; track i) { <tr><td colspan="6" class="p-3"><div class="skeleton h-6"></div></td></tr> } }
             @else if (error()) { <tr><td colspan="6" class="p-8 text-center text-danger" role="alert">{{ error() }} <button type="button" class="ml-2 underline" (click)="load()">Retry</button></td></tr> }

@@ -21,12 +21,12 @@ import { ExportMenu } from '../exports/export-menu';
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 class="text-2xl font-bold">Objectives</h2><p class="text-sm text-muted">Church-wide and ministry objectives with measurable indicators.</p></div>
+        <div><h2 class="text-2xl font-bold">Objectives</h2><p class="text-sm text-muted">Church-wide and department objectives with measurable indicators.</p></div>
         <div class="flex items-center gap-2"><app-export-menu dataset="objectives" label="objectives" />@if (canCreate) { <button type="button" class="btn-primary" (click)="create()">New objective</button> }</div>
       </div>
       <div class="card flex flex-wrap items-end gap-3 p-3">
         <div class="field min-w-52 flex-1"><label for="q">Search</label><input id="q" type="search" class="input" [formControl]="search" placeholder="Objective title" /></div>
-        <div class="field"><label for="sc">Scope</label><select id="sc" class="input" [formControl]="scope"><option value="">All</option><option value="CHURCH">Church</option><option value="MINISTRY">Ministry</option></select></div>
+        <div class="field"><label for="sc">Scope</label><select id="sc" class="input" [formControl]="scope"><option value="">All</option><option value="CHURCH">Church</option><option value="MINISTRY">Department</option></select></div>
         <div class="field"><label for="st">Status</label><select id="st" class="input" [formControl]="status"><option value="">All</option><option value="DRAFT">Draft</option><option value="ACTIVE">Active</option><option value="ACHIEVED">Achieved</option><option value="CLOSED">Closed</option></select></div>
       </div>
       <div class="card overflow-x-auto">

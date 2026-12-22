@@ -94,12 +94,12 @@ public class ActivityService {
 
     @Transactional
     public Detail create(ActivityForm f) {
-        Ministry m = ministries.findById(f.ministryId()).orElseThrow(() -> new NotFoundException("Ministry not found"));
-        if (!ministryAccess.canView(m)) throw new NotFoundException("Ministry not found");
+        Ministry m = ministries.findById(f.ministryId()).orElseThrow(() -> new NotFoundException("Department not found"));
+        if (!ministryAccess.canView(m)) throw new NotFoundException("Department not found");
         if (!SecurityUtils.hasAuthority("ACTIVITY_PLAN") || !ministryAccess.isLeader(m)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the ministry leader can plan activities for this ministry");
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the department leader can plan activities for this department");
         }
-        if (!m.isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "Activities cannot be planned for an inactive ministry");
+        if (!m.isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "Activities cannot be planned for an inactive department");
         User me = currentUser();
         Activity a = new Activity(m, category(f.categoryId()), me, me);
         apply(a, f);
@@ -116,7 +116,7 @@ public class ActivityService {
         if (a.getStatus() != Activity.Status.DRAFT) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_EDITABLE", "Only draft activities can be edited; use a change request for approved ones");
         }
-        if (!a.getMinistry().getId().equals(f.ministryId())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_FIXED", "An activity cannot move to another ministry");
+        if (!a.getMinistry().getId().equals(f.ministryId())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_FIXED", "An activity cannot move to another department");
         a.setCategory(category(f.categoryId()));
         apply(a, f);
         audit.record("ACTIVITY_UPDATED", "ACTIVITY", a.getId(), a.getTitle());
@@ -134,7 +134,7 @@ public class ActivityService {
             case SUBMIT -> {
                 requirePlanner(a);
                 expect(a, Activity.Status.DRAFT);
-                if (!a.getMinistry().isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "The ministry is inactive");
+                if (!a.getMinistry().isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "The department is inactive");
                 if (!a.getStartAt().isAfter(Instant.now())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "START_IN_PAST", "Move the start date to the future before submitting");
                 a.setStatus(a.isRequiresApproval() ? Activity.Status.SUBMITTED : Activity.Status.APPROVED);
                 a.setStatusReason(null);

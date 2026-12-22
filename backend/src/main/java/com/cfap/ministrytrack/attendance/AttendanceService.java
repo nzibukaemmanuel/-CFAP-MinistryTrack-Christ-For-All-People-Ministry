@@ -95,7 +95,7 @@ public class AttendanceService {
             if (r.userId() != null) {
                 if (!seen.add(r.userId())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "DUPLICATE_ATTENDEE", "A member appears twice in the list");
                 if (!members.existsByMinistryIdAndUserIdAndLeftOnIsNull(a.getMinistry().getId(), r.userId())) {
-                    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_A_MEMBER", "Only active ministry members can be recorded by account; add others by name");
+                    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_A_MEMBER", "Only active department members can be recorded by account; add others by name");
                 }
             }
         }
@@ -196,7 +196,7 @@ public class AttendanceService {
 
     @Transactional(readOnly = true)
     public Participation participation(UUID ministryId) {
-        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Ministry not found"));
+        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Department not found"));
         if (!access.canViewAggregateMinistry(m)) throw denied();
         List<AttendanceSession> all = sessions.findActiveForMinistry(ministryId);
         Map<UUID, Integer> present = presentCounts(all);

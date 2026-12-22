@@ -20,7 +20,7 @@ interface FormData {
   imports: [ReactiveFormsModule, MatDialogModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ data.ministry ? 'Edit ministry' : 'New ministry' }}</h2>
+    <h2 mat-dialog-title>{{ data.ministry ? 'Edit department' : 'New department' }}</h2>
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <mat-dialog-content class="!pt-2">
         <div class="space-y-4">
@@ -64,7 +64,7 @@ interface FormData {
                 <option value="">Assign later</option>
                 @for (p of leaders(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
               </select>
-              @if (leaders().length === 0) { <p class="mt-1 text-xs text-muted">No users with the Ministry Leader role yet.</p> }
+              @if (leaders().length === 0) { <p class="mt-1 text-xs text-muted">No users with the Department Leader role yet.</p> }
             </div>
           }
         </div>
@@ -127,10 +127,10 @@ export class MinistryFormDialog {
     <mat-dialog-content>
       @if (error()) { <div role="alert" class="mb-3 rounded-lg bg-danger/10 p-3 text-sm text-danger">{{ error() }}</div> }
       <div class="field">
-        <label for="l-search">Find a Ministry Leader</label>
+        <label for="l-search">Find a Department Leader</label>
         <input id="l-search" type="search" class="input" [formControl]="search" placeholder="Name or email" />
       </div>
-      <ul class="mt-3 max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm" aria-label="Ministry leaders">
+      <ul class="mt-3 max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm" aria-label="Department leaders">
         @for (p of people(); track p.id) {
           <li>
             <button type="button" class="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-brand/5" [disabled]="saving()" (click)="pick(p.id)">
@@ -138,7 +138,7 @@ export class MinistryFormDialog {
               @if (p.id === data.ministry.leader?.id) { <span class="badge bg-brand/10 text-brand dark:text-white">Current</span> }
             </button>
           </li>
-        } @empty { <li class="p-3 text-muted">No matching users with the Ministry Leader role.</li> }
+        } @empty { <li class="p-3 text-muted">No matching users with the Department Leader role.</li> }
       </ul>
     </mat-dialog-content>
     <mat-dialog-actions align="end" class="gap-2">

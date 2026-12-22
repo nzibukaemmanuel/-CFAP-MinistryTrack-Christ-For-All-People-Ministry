@@ -73,7 +73,7 @@ public class MinistryService {
     @Transactional
     public MinistryDto create(CreateMinistry r) {
         String name = r.name().trim();
-        if (ministries.existsByNameIgnoreCase(name)) throw new ApiException(HttpStatus.CONFLICT, "MINISTRY_NAME_IN_USE", "A ministry with this name already exists");
+        if (ministries.existsByNameIgnoreCase(name)) throw new ApiException(HttpStatus.CONFLICT, "MINISTRY_NAME_IN_USE", "A department with this name already exists");
         Ministry m = new Ministry(name);
         m.setDescription(blank(r.description()));
         m.setPurpose(blank(r.purpose()));
@@ -89,7 +89,7 @@ public class MinistryService {
     public MinistryDto update(UUID id, UpdateMinistry r) {
         Ministry m = find(id);
         String name = r.name().trim();
-        if (ministries.existsByNameIgnoreCaseAndIdNot(name, id)) throw new ApiException(HttpStatus.CONFLICT, "MINISTRY_NAME_IN_USE", "A ministry with this name already exists");
+        if (ministries.existsByNameIgnoreCaseAndIdNot(name, id)) throw new ApiException(HttpStatus.CONFLICT, "MINISTRY_NAME_IN_USE", "A department with this name already exists");
         m.setName(name);
         m.setDescription(blank(r.description()));
         m.setPurpose(blank(r.purpose()));
@@ -103,7 +103,7 @@ public class MinistryService {
     @Transactional
     public MinistryDto updateProfile(UUID id, UpdateProfile r) {
         Ministry m = visible(id);
-        if (!access.canManageMembers(m)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the ministry leader or an administrator can edit this ministry");
+        if (!access.canManageMembers(m)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the department leader or an administrator can edit this department");
         m.setDescription(blank(r.description()));
         m.setPurpose(blank(r.purpose()));
         audit.record("MINISTRY_PROFILE_UPDATED", "Ministry", id, null);
@@ -170,17 +170,17 @@ public class MinistryService {
     @Transactional(readOnly = true)
     public Ministry visible(UUID id) {
         Ministry m = find(id);
-        if (!access.canView(m)) throw new NotFoundException("Ministry not found");
+        if (!access.canView(m)) throw new NotFoundException("Department not found");
         return m;
     }
 
-    Ministry find(UUID id) { return ministries.findById(id).orElseThrow(() -> new NotFoundException("Ministry not found")); }
+    Ministry find(UUID id) { return ministries.findById(id).orElseThrow(() -> new NotFoundException("Department not found")); }
 
     private void assignLeader(Ministry m, UUID leaderId) {
         User u = users.findById(leaderId).orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "UNKNOWN_USER", "Leader account not found"));
-        if (!u.isEnabled()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USER_DEACTIVATED", "A deactivated user cannot lead a ministry");
+        if (!u.isEnabled()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "USER_DEACTIVATED", "A deactivated user cannot lead a department");
         if (u.getRoles().stream().map(Role::getCode).noneMatch("MINISTRY_LEADER"::equals)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "LEADER_ROLE_REQUIRED", "The user must have the Ministry Leader role to lead a ministry");
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "LEADER_ROLE_REQUIRED", "The user must have the Department Leader role to lead a department");
         }
         demoteCurrentLeader(m);
         m.setLeader(u);

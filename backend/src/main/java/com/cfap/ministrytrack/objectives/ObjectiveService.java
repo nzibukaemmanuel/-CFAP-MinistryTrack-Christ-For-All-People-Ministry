@@ -85,12 +85,12 @@ public class ObjectiveService {
         checkDates(f);
         Ministry m = null;
         if (f.scope() == Objective.Scope.MINISTRY) {
-            if (f.ministryId() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "MINISTRY_REQUIRED", "A ministry objective needs a ministry");
-            m = ministries.findById(f.ministryId()).orElseThrow(() -> new NotFoundException("Ministry not found"));
-            if (!ministryAccess.canView(m)) throw new NotFoundException("Ministry not found");
-            if (!m.isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "The ministry is inactive");
+            if (f.ministryId() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "MINISTRY_REQUIRED", "A department objective needs a department");
+            m = ministries.findById(f.ministryId()).orElseThrow(() -> new NotFoundException("Department not found"));
+            if (!ministryAccess.canView(m)) throw new NotFoundException("Department not found");
+            if (!m.isActive()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINISTRY_INACTIVE", "The department is inactive");
         } else if (f.ministryId() != null || f.parentId() != null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CHURCH_OBJECTIVE", "A church objective has no ministry or parent");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CHURCH_OBJECTIVE", "A church objective has no department or parent");
         }
         User me = users.getReferenceById(SecurityUtils.currentUserId().orElseThrow());
         Objective o = new Objective(f.scope(), m, me);
@@ -110,7 +110,7 @@ public class ObjectiveService {
         Objective o = manageable(id);
         checkDates(f);
         if (f.scope() != o.getScope() || !Objects.equals(f.ministryId(), o.getMinistry() == null ? null : o.getMinistry().getId())) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SCOPE_FIXED", "An objective cannot change scope or ministry");
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SCOPE_FIXED", "An objective cannot change scope or department");
         }
         apply(o, f);
         audit.record("OBJECTIVE_UPDATED", "OBJECTIVE", o.getId(), o.getTitle());
@@ -176,7 +176,7 @@ public class ObjectiveService {
         if (f.activityId() != null) {
             activity = activities.findById(f.activityId()).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNKNOWN_ACTIVITY", "Activity not found"));
             if (o.getScope() == Objective.Scope.MINISTRY && !activity.getMinistry().getId().equals(o.getMinistry().getId())) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ACTIVITY_MISMATCH", "The activity belongs to a different ministry");
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ACTIVITY_MISMATCH", "The activity belongs to a different department");
             }
         }
         User me = users.getReferenceById(SecurityUtils.currentUserId().orElseThrow());
@@ -213,7 +213,7 @@ public class ObjectiveService {
         o.setStartDate(f.startDate());
         o.setEndDate(f.endDate());
         if (f.parentId() != null) {
-            if (o.getScope() != Objective.Scope.MINISTRY) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARENT", "Only a ministry objective can support a church objective");
+            if (o.getScope() != Objective.Scope.MINISTRY) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PARENT", "Only a department objective can support a church objective");
             Objective p = objectives.findById(f.parentId()).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNKNOWN_PARENT", "Parent objective not found"));
             if (p.getScope() != Objective.Scope.CHURCH) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_PARENT", "The parent must be a church objective");
             if (p.getStatus() == Objective.Status.CLOSED) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PARENT_CLOSED", "The parent objective is closed");

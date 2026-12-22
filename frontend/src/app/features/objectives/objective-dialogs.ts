@@ -27,13 +27,13 @@ interface ObjectiveData { ministries: Ministry[]; churchObjectives: ObjectiveSum
             <div class="field"><label for="o-scope">Scope</label>
               <select id="o-scope" formControlName="scope" class="input">
                 @if (data.canChurch) { <option value="CHURCH">Church-wide</option> }
-                @if (data.canMinistry) { <option value="MINISTRY">Ministry</option> }
+                @if (data.canMinistry) { <option value="MINISTRY">Department</option> }
               </select></div>
             @if (form.controls.scope.value === 'MINISTRY') {
-              <div class="field"><label for="o-min">Ministry</label>
+              <div class="field"><label for="o-min">Department</label>
                 <select id="o-min" formControlName="ministryId" class="input" [class.invalid]="form.controls.ministryId.invalid && form.controls.ministryId.touched">
                   <option value="">Select…</option>@for (m of ministryChoices; track m.id) { <option [value]="m.id">{{ m.name }}</option> }</select>
-                @if (form.controls.ministryId.invalid && form.controls.ministryId.touched) { <p class="field-error">Choose a ministry.</p> }</div>
+                @if (form.controls.ministryId.invalid && form.controls.ministryId.touched) { <p class="field-error">Choose a department.</p> }</div>
             }
           </div>
           <div class="field"><label for="o-title">Title</label>

@@ -16,7 +16,7 @@ interface Day { date: Date; inMonth: boolean; today: boolean; events: CalendarEv
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 class="text-2xl font-bold">Calendar</h2><p class="text-sm text-muted">Scheduled ministry activities.</p></div>
+        <div><h2 class="text-2xl font-bold">Calendar</h2><p class="text-sm text-muted">Scheduled department activities.</p></div>
         <a routerLink="/activities" class="btn-ghost">List view</a>
       </div>
       <div class="card flex flex-wrap items-end justify-between gap-3 p-3">
@@ -26,7 +26,7 @@ interface Day { date: Date; inMonth: boolean; today: boolean; events: CalendarEv
           <button type="button" class="btn-ghost" (click)="shift(1)" aria-label="Next month">&rarr;</button>
           <button type="button" class="btn-ghost" (click)="today()">Today</button>
         </div>
-        <div class="field"><label for="cal-min">Ministry</label>
+        <div class="field"><label for="cal-min">Department</label>
           <select id="cal-min" class="input" [formControl]="ministry"><option value="">All</option>@for (m of ministries(); track m.id) { <option [value]="m.id">{{ m.name }}</option> }</select></div>
       </div>
       @if (error()) { <div class="card p-4 text-danger" role="alert">{{ error() }}</div> }

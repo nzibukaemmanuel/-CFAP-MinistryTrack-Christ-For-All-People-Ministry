@@ -161,8 +161,8 @@ public class ReportService {
         ReportReview.Level level;
         ActivityReport.Status d = req.decision();
         if (r.getStatus() == ActivityReport.Status.SUBMITTED) {
-            if (!access.isMinistryReviewer(r)) throw denied("Only the ministry leader reviews a newly submitted report");
-            if (d != ActivityReport.Status.UNDER_REVIEW && d != ActivityReport.Status.RETURNED_FOR_REVISION) throw bad("The ministry review either forwards the report to the church or returns it");
+            if (!access.isMinistryReviewer(r)) throw denied("Only the department leader reviews a newly submitted report");
+            if (d != ActivityReport.Status.UNDER_REVIEW && d != ActivityReport.Status.RETURNED_FOR_REVISION) throw bad("The department review either forwards the report to the church or returns it");
             level = ReportReview.Level.MINISTRY;
         } else if (r.getStatus() == ActivityReport.Status.UNDER_REVIEW) {
             if (!access.isChurchReviewer()) throw denied("Only a church reviewer decides on a forwarded report");

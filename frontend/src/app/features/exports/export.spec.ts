@@ -6,7 +6,7 @@ import { ExportMenu } from './export-menu';
 import { ExportService } from './export.service';
 
 describe('ExportService', () => {
-  it('requests the chosen format and ministry as a blob', () => {
+  it('requests the chosen format and department as a blob', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const svc = TestBed.inject(ExportService);
     const http = TestBed.inject(HttpTestingController);

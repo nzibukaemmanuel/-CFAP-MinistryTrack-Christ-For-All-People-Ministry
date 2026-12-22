@@ -20,13 +20,13 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
-      <a routerLink="/ministries" class="text-sm text-brand underline dark:text-white">&larr; All ministries</a>
+      <a routerLink="/ministries" class="text-sm text-brand underline dark:text-white">&larr; All departments</a>
 
       @if (loading()) {
         <div class="skeleton h-40"></div><div class="skeleton h-64"></div>
       } @else if (error()) {
         <div class="card p-8 text-center" role="alert"><p class="text-danger">{{ error() }}</p>
-          <a routerLink="/ministries" class="btn-ghost mt-4">Back to ministries</a></div>
+          <a routerLink="/ministries" class="btn-ghost mt-4">Back to departments</a></div>
       } @else if (ministry(); as m) {
         <div class="card p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
@@ -55,7 +55,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
             <div><h3 class="font-semibold">Purpose</h3><p class="mt-1 whitespace-pre-line text-muted">{{ m.purpose || 'No purpose recorded.' }}</p></div>
           </div>
           @if (m.status === 'INACTIVE') {
-            <p class="mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning">This ministry is inactive. Its history is preserved, but members cannot be added.</p>
+            <p class="mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning">This department is inactive. Its history is preserved, but members cannot be added.</p>
           }
         </div>
 
@@ -81,7 +81,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-              <caption class="sr-only">Ministry members</caption>
+              <caption class="sr-only">Department members</caption>
               <thead class="border-b border-line text-xs uppercase text-muted">
                 <tr>
                   <th scope="col" class="p-3">Name</th><th scope="col" class="p-3">Role</th><th scope="col" class="p-3">Joined</th>
@@ -157,7 +157,7 @@ export class MinistryDetail {
     this.error.set(null);
     this.api.get(this.id()).subscribe({
       next: m => { this.ministry.set(m); this.loading.set(false); this.loadMembers(); },
-      error: e => { this.error.set(errorMessage(e, 'Ministry not found.')); this.loading.set(false); },
+      error: e => { this.error.set(errorMessage(e, 'Department not found.')); this.loading.set(false); },
     });
   }
 
@@ -178,7 +178,7 @@ export class MinistryDetail {
 
   protected edit(m: Ministry): void {
     this.dialog.open(MinistryFormDialog, { data: { categories: this.categories, ministry: m, profileOnly: !m.canManage }, width: '560px', autoFocus: 'first-tabbable' })
-      .afterClosed().subscribe((u: Ministry | undefined) => { if (u) { this.toast.success('Ministry updated.'); this.refresh(); } });
+      .afterClosed().subscribe((u: Ministry | undefined) => { if (u) { this.toast.success('Department updated.'); this.refresh(); } });
   }
 
   protected assignLeader(m: Ministry): void {
@@ -189,11 +189,11 @@ export class MinistryDetail {
   protected toggleActive(m: Ministry): void {
     const next = m.status !== 'ACTIVE';
     this.confirm.ask({
-      title: next ? 'Activate ministry?' : 'Deactivate ministry?',
+      title: next ? 'Activate department?' : 'Deactivate department?',
       message: next ? `${m.name} will accept new members and activities again.` : `${m.name} will stop accepting new members. All history is kept.`,
       confirmLabel: next ? 'Activate' : 'Deactivate', danger: !next,
     }).subscribe(ok => ok && this.api.setActive(m.id, next).subscribe({
-      next: () => { this.toast.success(next ? 'Ministry activated.' : 'Ministry deactivated.'); this.refresh(); },
+      next: () => { this.toast.success(next ? 'Department activated.' : 'Department deactivated.'); this.refresh(); },
       error: e => this.toast.error(errorMessage(e)),
     }));
   }

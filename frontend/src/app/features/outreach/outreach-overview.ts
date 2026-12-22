@@ -8,7 +8,7 @@ import { OutreachApi, Summary, TYPE_LABEL } from './outreach.api';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-5">
-      <div><h2 class="text-2xl font-bold">Outreach and spiritual development</h2><p class="text-sm text-muted">Aggregate figures reported by ministries. No individual is identified.</p></div>
+      <div><h2 class="text-2xl font-bold">Outreach and spiritual development</h2><p class="text-sm text-muted">Aggregate figures reported by departments. No individual is identified.</p></div>
       @if (loading()) { <div class="skeleton h-40"></div> }
       @else if (error()) { <p role="alert" class="text-danger">{{ error() }}</p> }
       @else if (s(); as d) {
@@ -19,8 +19,8 @@ import { OutreachApi, Summary, TYPE_LABEL } from './outreach.api';
         </ul>
         <div class="card overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <caption class="sr-only">Figures by ministry</caption>
-            <thead class="border-b border-line text-xs uppercase text-muted"><tr><th scope="col" class="p-3">Ministry</th><th scope="col" class="p-3">Indicator</th><th scope="col" class="p-3 text-right">Total</th></tr></thead>
+            <caption class="sr-only">Figures by department</caption>
+            <thead class="border-b border-line text-xs uppercase text-muted"><tr><th scope="col" class="p-3">Department</th><th scope="col" class="p-3">Indicator</th><th scope="col" class="p-3 text-right">Total</th></tr></thead>
             <tbody>
               @for (r of d.byMinistry; track r.ministryId + r.indicator) { <tr class="border-b border-line last:border-0"><td class="p-3">{{ r.ministryName }}</td><td class="p-3">{{ r.label }}</td><td class="p-3 text-right">{{ r.quantity }}</td></tr> }
               @empty { <tr><td colspan="3" class="p-6 text-center text-muted">Nothing to show.</td></tr> }

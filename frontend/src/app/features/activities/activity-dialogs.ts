@@ -32,12 +32,12 @@ export function toLocalInput(iso: string): string {
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="field">
-              <label for="a-min">Ministry</label>
+              <label for="a-min">Department</label>
               <select id="a-min" formControlName="ministryId" class="input" [class.invalid]="invalid('ministryId')">
                 <option value="">Select…</option>
                 @for (m of data.ministries; track m.id) { <option [value]="m.id">{{ m.name }}</option> }
               </select>
-              @if (invalid('ministryId')) { <p class="field-error">Choose a ministry.</p> }
+              @if (invalid('ministryId')) { <p class="field-error">Choose a department.</p> }
             </div>
             <div class="field">
               <label for="a-cat">Category</label>

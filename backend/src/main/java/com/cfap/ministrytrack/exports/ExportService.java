@@ -56,12 +56,12 @@ public class ExportService {
             case "outreach" -> outreach(ministryId, from, to);
             default -> throw new ApiException(HttpStatus.NOT_FOUND, "UNKNOWN_DATASET", "Unknown export");
         };
-        audit.record("DATA_EXPORTED", "EXPORT", dataset, "rows=" + table.rows().size() + (ministryId == null ? "" : ", ministry=" + ministryId));
+        audit.record("DATA_EXPORTED", "EXPORT", dataset, "rows=" + table.rows().size() + (ministryId == null ? "" : ", department=" + ministryId));
         return table;
     }
 
     private static UUID require(UUID ministryId) {
-        if (ministryId == null) throw new ApiException(HttpStatus.BAD_REQUEST, "MINISTRY_REQUIRED", "Choose a ministry for this export");
+        if (ministryId == null) throw new ApiException(HttpStatus.BAD_REQUEST, "MINISTRY_REQUIRED", "Choose a department for this export");
         return ministryId;
     }
 
@@ -75,7 +75,7 @@ public class ExportService {
             rows.add(List.of(s(a.ministryName()), s(a.title()), s(a.categoryName()), s(a.status()), s(a.priority()), s(a.startAt()), s(a.endAt()), s(a.location()),
                     a.owner() == null ? "" : a.owner().name(), a.progressPercent() + "%"));
         }
-        return new ExportTable("Activities", List.of("Ministry", "Title", "Category", "Status", "Priority", "Starts", "Ends", "Location", "Owner", "Progress"), rows);
+        return new ExportTable("Activities", List.of("Department", "Title", "Category", "Status", "Priority", "Starts", "Ends", "Location", "Owner", "Progress"), rows);
     }
 
     private ExportTable reports(UUID ministryId) {
@@ -84,7 +84,7 @@ public class ExportService {
         for (var r : page.getContent()) {
             rows.add(List.of(s(r.ministryName()), s(r.activityTitle()), "v" + r.versionNo(), s(r.status()), r.author() == null ? "" : r.author().name(), s(r.submittedAt()), s(r.updatedAt())));
         }
-        return new ExportTable("Activity reports", List.of("Ministry", "Activity", "Version", "Status", "Author", "Submitted", "Updated"), rows);
+        return new ExportTable("Activity reports", List.of("Department", "Activity", "Version", "Status", "Author", "Submitted", "Updated"), rows);
     }
 
     private ExportTable objectives(UUID ministryId) {

@@ -38,7 +38,7 @@ describe('ReportDetailPage', () => {
     expect(el.textContent).toContain('Reached people');
   });
 
-  it('offers the ministry reviewer forward and return, but not approve', () => {
+  it('offers the department reviewer forward and return, but not approve', () => {
     const b = buttons(render(detail('SUBMITTED', { reviewAsMinistry: true })));
     expect(b).toContain('Forward to church');
     expect(b).toContain('Return for revision');

@@ -19,14 +19,14 @@ import { MinistryFormDialog } from './ministry-dialogs';
     <section class="mx-auto max-w-6xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-2xl font-bold">Ministries</h2>
+          <h2 class="text-2xl font-bold">Departments</h2>
           <p class="text-sm text-muted">{{ canCreate ? 'All ministries of the church.' : 'The ministries you belong to.' }}</p>
         </div>
-        @if (canCreate) { <button type="button" class="btn-primary" (click)="create()">New ministry</button> }
+        @if (canCreate) { <button type="button" class="btn-primary" (click)="create()">New department</button> }
       </div>
 
       <div class="card flex flex-wrap items-end gap-3 p-3">
-        <div class="field min-w-56 flex-1"><label for="q">Search</label><input id="q" type="search" class="input" [formControl]="search" placeholder="Ministry name" /></div>
+        <div class="field min-w-56 flex-1"><label for="q">Search</label><input id="q" type="search" class="input" [formControl]="search" placeholder="Department name" /></div>
         <div class="field"><label for="cat">Category</label>
           <select id="cat" class="input" [formControl]="category"><option value="">All</option>
             @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }</select></div>
@@ -39,7 +39,7 @@ import { MinistryFormDialog } from './ministry-dialogs';
       } @else if (error()) {
         <div class="card p-6 text-center text-danger" role="alert">{{ error() }} <button type="button" class="ml-2 underline" (click)="load()">Retry</button></div>
       } @else if (page()?.items?.length === 0) {
-        <div class="card p-10 text-center text-muted">No ministries found.</div>
+        <div class="card p-10 text-center text-muted">No departments found.</div>
       } @else {
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (m of page()?.items; track m.id) {

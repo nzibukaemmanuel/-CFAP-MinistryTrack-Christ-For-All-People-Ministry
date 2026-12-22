@@ -27,7 +27,7 @@ describe('Overview dashboard', () => {
     const el = render({ scope: 'CHURCH', ministries: 12, activitiesByStatus: { APPROVED: 3 }, upcoming: [], currency: 'RWF',
       pending: { activitiesToApprove: 2, reportsToReview: 1, budgetsToDecide: 4 }, finance: { approved: 1000, spent: 400, remaining: 600 },
       attendanceTrend: [{ month: '2026-12', attendance: 50 }] });
-    expect(el.textContent).toContain('Active ministries');
+    expect(el.textContent).toContain('Active departments');
     expect(el.textContent).toContain('Activities awaiting approval');
     expect(el.textContent).toContain('Budgets awaiting a decision');
     expect(el.textContent).toContain('600');

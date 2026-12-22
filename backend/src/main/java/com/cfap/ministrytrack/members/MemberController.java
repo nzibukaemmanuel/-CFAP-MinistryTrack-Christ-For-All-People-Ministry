@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/ministries/{ministryId}")
-@Tag(name = "Ministry members")
+@Tag(name = "Department members")
 @PreAuthorize("isAuthenticated()")
 public class MemberController {
     private final MemberService service;

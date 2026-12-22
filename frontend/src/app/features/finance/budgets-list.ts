@@ -14,7 +14,7 @@ import { BUDGET_STATUS_CLASS, BUDGET_STATUS_LABEL, Budget, FinanceApi } from './
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
-      <div><h2 class="text-2xl font-bold">Budgets</h2><p class="text-sm text-muted">Budget requests across all ministries.</p></div>
+      <div><h2 class="text-2xl font-bold">Budgets</h2><p class="text-sm text-muted">Budget requests across all departments.</p></div>
       <div class="card flex flex-wrap items-end gap-3 p-3">
         <div class="field"><label for="bs">Status</label>
           <select id="bs" class="input" [formControl]="status"><option value="">All</option>@for (s of statuses; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }</select></div>
@@ -23,7 +23,7 @@ import { BUDGET_STATUS_CLASS, BUDGET_STATUS_LABEL, Budget, FinanceApi } from './
         <table class="w-full text-left text-sm">
           <caption class="sr-only">Budget requests</caption>
           <thead class="border-b border-line text-xs uppercase text-muted"><tr>
-            <th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Ministry</th><th scope="col" class="p-3 text-right">Requested</th>
+            <th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Department</th><th scope="col" class="p-3 text-right">Requested</th>
             <th scope="col" class="p-3 text-right">Approved</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Requested on</th></tr></thead>
           <tbody>
             @if (loading()) { @for (i of [1,2,3]; track i) { <tr><td colspan="6" class="p-3"><div class="skeleton h-6"></div></td></tr> } }

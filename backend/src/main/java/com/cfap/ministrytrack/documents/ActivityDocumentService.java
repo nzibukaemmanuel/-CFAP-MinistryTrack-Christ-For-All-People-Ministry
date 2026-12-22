@@ -53,7 +53,7 @@ public class ActivityDocumentService {
     @Transactional
     public DocumentDto upload(UUID activityId, MultipartFile file, String kind) {
         Activity a = visible(activityId);
-        if (!access.canExecute(a)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the ministry leader or an assigned coordinator can add documents");
+        if (!access.canExecute(a)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the department leader or an assigned coordinator can add documents");
         String k = kind == null || kind.isBlank() ? "SUPPORTING" : kind.toUpperCase();
         if (!k.equals("SUPPORTING") && !k.equals("EVIDENCE")) throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Kind must be SUPPORTING or EVIDENCE");
         UUID me = SecurityUtils.currentUserId().orElseThrow();
@@ -85,7 +85,7 @@ public class ActivityDocumentService {
         UUID me = SecurityUtils.currentUserId().orElseThrow();
         var owner = jdbc.queryForList("select uploaded_by from activity_documents where id = ? and activity_id = ? and removed_at is null", UUID.class, documentId, activityId);
         if (owner.isEmpty()) throw new NotFoundException("Document not found");
-        if (!access.isPlanner(a) && !owner.get(0).equals(me)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the uploader or the ministry leader can remove a document");
+        if (!access.isPlanner(a) && !owner.get(0).equals(me)) throw new ApiException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Only the uploader or the department leader can remove a document");
         jdbc.update("update activity_documents set removed_at = ?, removed_by = ?, remove_reason = ? where id = ?", Timestamp.from(Instant.now()), me, reason.trim(), documentId);
         audit.record("DOCUMENT_REMOVED", "ACTIVITY", activityId, "document=" + documentId + ": " + reason.trim());
     }

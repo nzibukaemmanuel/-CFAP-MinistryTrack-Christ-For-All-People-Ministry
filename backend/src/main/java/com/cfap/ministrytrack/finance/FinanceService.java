@@ -94,7 +94,7 @@ public class FinanceService {
 
     @Transactional(readOnly = true)
     public MinistryFinance ministryFinance(UUID ministryId) {
-        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Ministry not found"));
+        Ministry m = ministries.findById(ministryId).orElseThrow(() -> new NotFoundException("Department not found"));
         if (!access.canViewMinistry(m)) throw denied();
         Map<UUID, BigDecimal> spentBy = new HashMap<>();
         for (Object[] r : expenditures.spentByActivity(ministryId)) spentBy.put((UUID) r[0], (BigDecimal) r[1]);
