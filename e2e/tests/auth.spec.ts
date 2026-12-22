@@ -21,7 +21,7 @@ test.describe('Sign-in journey', () => {
     const ctx = await api();
     const user = (await sharedScenario(ctx)).member;
     await signIn(page, user);
-    await expect(page.getByRole('heading', { name: /Welcome to/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/overview');

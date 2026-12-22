@@ -59,4 +59,49 @@ class DashboardApiTest extends IntegrationTestBase {
         String m = send("GET", "/api/v1/dashboard", member, null);
         assertThat(m).doesNotContain("activitiesByStatus").doesNotContain("pending").doesNotContain("activeUsers");
     }
+
+    @Test
+    void attentionSecurityPortalAndDepartmentSectionsAreShownOnlyToWhoMayActOnThem() throws Exception {
+        User pastorU = createUser("PASTOR"), leaderU = createUser("MINISTRY_LEADER"), adminU = createUser("SYSTEM_ADMIN"), memberU = createUser("MINISTRY_MEMBER");
+        String pastor = token(pastorU), leader = token(leaderU), admin = token(adminU), member = token(memberU);
+        String mid = JsonPath.read(send("POST", "/api/v1/ministries", pastor, "{\"name\":\"Quiet-" + UUID.randomUUID() + "\"}"), "$.data.id");
+        send("PUT", "/api/v1/ministries/" + mid + "/leader", pastor, "{\"leaderId\":\"" + leaderU.getId() + "\"}");
+
+        // a member asks to join: the leader and the pastor are told, a plain member sees nothing of it
+        send("POST", "/api/v1/membership/requests", member, "{\"ministryId\":\"" + mid + "\"}");
+        String l = send("GET", "/api/v1/dashboard", leader, null);
+        assertThat(attentionCount(l, "join-requests")).isEqualTo(1);
+        // a department with no activity shows as quiet, with its leader's scope limited to their own
+        assertThat((List<?>) JsonPath.read(l, "$.data.departments")).hasSize(1);
+        assertThat(((Number) JsonPath.read(l, "$.data.departments[0].activitiesLast90Days")).intValue()).isZero();
+        assertThat((Object) JsonPath.read(l, "$.data.trends.activitiesCompleted.current")).isNotNull();
+        assertThat(l).doesNotContain("\"security\"").doesNotContain("\"portal\"");
+
+        // a portal post waiting for review reaches the pastor, who also sees portal figures but not security figures
+        String post = JsonPath.read(send("POST", "/api/v1/portal/posts", leader, "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"Proposal\",\"body\":\"text\",\"ministryId\":\"" + mid + "\"}"), "$.data.id");
+        send("POST", "/api/v1/portal/posts/" + post + "/submit", leader, null);
+        String p = send("GET", "/api/v1/dashboard", pastor, null);
+        assertThat(attentionCount(p, "review-posts")).isGreaterThanOrEqualTo(1);
+        assertThat(((Number) JsonPath.read(p, "$.data.portal.awaitingReview")).intValue()).isGreaterThanOrEqualTo(1);
+        assertThat(p).doesNotContain("\"security\"");
+        assertThat(p).doesNotContain("failedSignIns7Days");
+
+        // the administrator sees account protection: counts only
+        String a = send("GET", "/api/v1/dashboard", admin, null);
+        assertThat(((Number) JsonPath.read(a, "$.data.security.activeAccounts")).intValue()).isGreaterThanOrEqualTo(4);
+        assertThat(((Number) JsonPath.read(a, "$.data.security.demoAccountsActive")).intValue()).isGreaterThanOrEqualTo(4); // test users are @example.org
+        assertThat(((Number) JsonPath.read(a, "$.data.security.twoStepAccounts")).intValue()).isLessThanOrEqualTo(((Number) JsonPath.read(a, "$.data.security.activeAccounts")).intValue());
+        assertThat((Boolean) JsonPath.read(a, "$.data.security.twoStepRequired")).isFalse();
+        assertThat(((Number) JsonPath.read(a, "$.data.security.failedSignIns7Days")).intValue()).isGreaterThanOrEqualTo(0);
+
+        // an ordinary member sees only what concerns them: no church figures, no departments, no security, no portal
+        String m = send("GET", "/api/v1/dashboard", member, null);
+        assertThat(m).doesNotContain("\"security\"").doesNotContain("\"portal\"").doesNotContain("\"departments\"").doesNotContain("\"trends\"");
+        assertThat(m).doesNotContain("join-requests").doesNotContain("review-posts");
+    }
+
+    private static int attentionCount(String json, String key) {
+        List<Integer> c = JsonPath.read(json, "$.data.attention[?(@.key=='" + key + "')].count");
+        return c.isEmpty() ? 0 : c.get(0);
+    }
 }

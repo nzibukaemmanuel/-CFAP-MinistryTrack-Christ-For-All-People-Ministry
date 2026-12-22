@@ -50,7 +50,7 @@ test('a member is notified live when a pastor publishes an event, and the event 
   const member = await (await browser.newContext()).newPage();
   await signIn(member, s.member);
   await member.goto('/overview');
-  await expect(member.getByRole('link', { name: 'Notifications' })).toBeVisible();
+  await expect(member.getByRole('link', { name: /^Notifications/ })).toBeVisible();
   await member.waitForTimeout(1500); // let the live stream connect
 
   const page = await (await browser.newContext()).newPage();

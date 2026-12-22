@@ -19,7 +19,7 @@ test('leader submits an activity, the pastor is notified and approves it, and th
   // the pastor sees the notification badge, opens the activity and approves
   const pastorPage = await (await browser.newContext()).newPage();
   await signIn(pastorPage, s.pastor);
-  await expect(pastorPage.getByRole('link', { name: 'Notifications' })).toContainText('unread');
+  await expect(pastorPage.getByRole('link', { name: /^Notifications/ })).toContainText('unread');
   await pastorPage.goto('/notifications');
   await pastorPage.getByRole('button', { name: /Activity awaiting approval/ }).first().click();
   await expect(pastorPage).toHaveURL(/\/activities\//);
