@@ -9,3 +9,6 @@ backups/*
 !backups/*.sh
 data/
 backend/data/
+
+# Demo seed output (contains generated passwords)
+seed-credentials.local.md
