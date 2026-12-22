@@ -12,14 +12,14 @@ inside the compose network (`docker-compose.prod.yml` removes their published po
 2. Create `.env.production` (never commit it) from `.env.example` and set at least:
    - `DB_PASSWORD` - long random string
    - `JWT_SECRET` - 48+ random bytes, e.g. `openssl rand -base64 48` (startup fails without it in `prod`)
-   - `CORS_ALLOWED_ORIGINS` and `APP_BASE_URL` - the public HTTPS origin, e.g. `https://ministry.example.org`
+   - `CORS_ALLOWED_ORIGINS` and `APP_BASE_URL` - the public HTTPS origin, e.g. `https://ministry.christforallpeople.org`
    - `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` - first System Administrator (used only while no users exist)
    - `MAIL_ENABLED=true` and `SMTP_*` so password-reset emails and (optional, user-controlled) notification emails are sent
-3. Start: `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production up -d --build`
+3. Start: `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production --profile scan up -d --build`
 4. Sign in with the bootstrap account, choose a new password, then remove the bootstrap variables from `.env.production`
    and re-run step 3.
 5. Put a TLS-terminating reverse proxy in front (Caddy, nginx or a cloud load balancer) forwarding to `127.0.0.1:18081`
-   and setting `X-Forwarded-Proto: https`. Example Caddyfile: `ministry.example.org { reverse_proxy 127.0.0.1:18081 }`.
+   and setting `X-Forwarded-Proto: https`. Example Caddyfile: `ministry.christforallpeople.org { reverse_proxy 127.0.0.1:18081 }`.
    Add `Strict-Transport-Security` at the proxy once HTTPS works.
 
 ## Upgrades

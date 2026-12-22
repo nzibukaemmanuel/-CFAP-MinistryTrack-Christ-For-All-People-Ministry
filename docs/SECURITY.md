@@ -10,8 +10,14 @@ Sign-ins are rate limited (30/min/address, 10/min/address+account) and the failu
 Five roles map to permissions seeded in Liquibase; the backend re-checks every action and resource (a leader sees only their
 ministry, a coordinator only assigned activities). The UI only hides what the server would refuse. Existence is hidden with 404 where a
 403 would leak it.
-**The System Administrator deliberately has no finance, individual-attendance, outreach, analytics or export permission**
-(technical administration is separated from pastoral and financial data). This is covered by backend tests and a Playwright test.
+**By decision of the church (2026-12-22) the System Administrator holds every permission** and sees everything, including named attendance,
+finance, outreach and exports (migration `016-admin-full-access`). Because that account is so powerful: use a strong unique password, keep the number of
+administrators small, and review the audit log. Other roles stay scoped (a leader sees only their department, a coordinator only assigned activities).
+A report draft stays private to its author until submitted. Covered by backend tests and a Playwright test.
+
+## Uploads and feedback
+- Uploads are checked by type allow-list, magic bytes and size, then scanned by ClamAV when `CFAP_SCAN_ENABLED=true` (fail-closed: if the scanner is unreachable the upload is refused). Enable with `--profile scan`.
+- General feedback can be sent anonymously; no user id is stored with an anonymous message, so it cannot be traced.
 
 ## Data protection
 - DTOs only; JPA entities never leave the service layer.

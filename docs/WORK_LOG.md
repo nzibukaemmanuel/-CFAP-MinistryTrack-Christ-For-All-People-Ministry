@@ -22,6 +22,12 @@ Everything below is committed locally in small commits under the project owner's
 9. **Report attachments**: photos/files on a report, added or removed (with reason) by the author while the report is editable; reviewers view and download. Migration `014`. The documents panel is now reusable (`basePath`).
 10. **Notification emails**: optional email copy of each in-app notification (title and link only, sent after commit, failures never affect the workflow), per-user opt-out on the Notifications page (migration `015`). Dormant until `MAIL_ENABLED=true` and `SMTP_*` are set. Tested with a mocked mail sender only; not tried against a real SMTP server.
 
+11. **Decisions answered** (2026-12-22): one church made of **departments** (UI wording renamed; code/API keep "ministry"); the System Administrator now holds every permission (migration `016`, 10 tests rewritten); role names migration `017`.
+12. **Virus scanning**: ClamAV (`clamd` INSTREAM), optional, fail-closed, profile `scan`.
+13. **Feedback**: general feedback page for everyone (optional anonymity) and a review inbox for `FEEDBACK_VIEW` (administrator, pastor); migration `018`.
+14. **Languages**: English, Kinyarwanda, French, Kiswahili, Luganda with a header switcher (`core/i18n`). English text is the key; untranslated or dynamic text stays English. **Kinyarwanda and Luganda are machine-drafted and need review by a native speaker before go-live.**
+15. Domain `ministry.christforallpeople.org` set in the deployment docs; `docs/SECURITY_REVIEW_CHECKLIST.md` added.
+
 ## Decisions I made (change them if you disagree)
 - Brand colours were derived from the seal, not supplied by you. The administrator can still override them in settings.
 - Reminder timing (48 h before, 3 days after) is a guess; the 11 open business decisions in the plan are still unanswered.
