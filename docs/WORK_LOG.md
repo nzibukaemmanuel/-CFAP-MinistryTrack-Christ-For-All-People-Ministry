@@ -77,3 +77,6 @@ Next: the staff-portal list (scheduled backups, pastoral care, reminders, bulk i
 
 ## Pastoral care (2026-12-22)
 New module: care items with owner, due date, append-only notes, close/reopen, overview attention items. Migration 025, permission CARE_MANAGE (Administrator, Pastor). Also fixed a real race in the portal admin page (a slow older tab response could replace a newer one), found as a flaky e2e. 131 backend, 131 frontend, 22 e2e tests. Not yet: automatic overdue reminders (next item).
+
+## Reminders (2026-12-22)
+The daily 07:00 reminder job now also nudges: assignees of overdue tasks (daily), approvers of activities and budgets waiting over 3 days (weekly), and owners of overdue care items (daily, without naming the person). Each is keyed so it is sent once per period. Tested: stale approvals and care reminders; the overdue-task query runs but has no dedicated test.
