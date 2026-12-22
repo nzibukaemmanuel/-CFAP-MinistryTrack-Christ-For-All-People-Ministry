@@ -111,6 +111,8 @@ test('a department leader proposes a story, the pastor sends it back, then publi
   await pastor.getByRole('menuitem', { name: 'Send back with a reason' }).click();
   await pastor.getByLabel('What should be changed?').fill('Please add the date of the outreach');
   await pastor.getByRole('button', { name: 'Send back' }).click();
+  // wait until the send-back has been saved before the leader looks (otherwise the reload can race it)
+  await expect(pastor.getByRole('button', { name: `Actions for ${title}` })).toHaveCount(0);
 
   await leader.reload();
   await leader.getByRole('tab', { name: 'Highlights and stories' }).click();

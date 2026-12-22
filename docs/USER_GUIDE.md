@@ -87,3 +87,6 @@ Below it, each figure is compared with last month where that makes sense (activi
 - *Prayer requests* (pastor and administrator): mark a request as being prayed for, followed up, or closed. Closing removes the contact details.
 - *Users*: account requests appear at the top with Approve and Decline.
 - *Members portal → Posted events → Who is coming* and the same button on an activity page show names, contacts and the head-count.
+
+## Pastoral care (Pastor and System Administrator)
+Open *Pastoral care*. Press *New care item*, choose the type (visitor follow-up, care visit or prayer need), enter the person, what is needed, the owner and the due date. The owner is notified. *Assigned to me* shows your items; *Overdue* shows what is late (the overview also lists these). Open a person to read the history and add notes. *Mark as done* or *Cancel* asks for the outcome; closed items stay on record and can be reopened.

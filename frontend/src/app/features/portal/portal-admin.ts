@@ -93,6 +93,8 @@ export class PortalAdmin {
   protected readonly eventPageNo = signal(0);
   protected readonly error = signal<string | null>(null);
   private pageNo = 0;
+  /** Switching tabs quickly must not let a slow, older answer replace the newer one. */
+  private seq = 0;
 
   constructor() { this.load(); }
 
@@ -147,10 +149,11 @@ export class PortalAdmin {
 
   private load(): void {
     this.error.set(null);
+    const mine = ++this.seq;
     if (this.tab() === 'EVENTS') {
-      this.api.staffEvents().subscribe({ next: l => this.events.set(l), error: e => this.error.set(errorMessage(e)) });
+      this.api.staffEvents().subscribe({ next: l => { if (mine === this.seq) this.events.set(l); }, error: e => this.error.set(errorMessage(e)) });
     } else {
-      this.api.posts(this.tab() === 'PENDING' ? '' : this.tab(), this.tab() === 'PENDING' ? 'PENDING' : '', this.pageNo, PAGE_SIZE).subscribe({ next: p => this.posts.set(p), error: e => this.error.set(errorMessage(e)) });
+      this.api.posts(this.tab() === 'PENDING' ? '' : this.tab(), this.tab() === 'PENDING' ? 'PENDING' : '', this.pageNo, PAGE_SIZE).subscribe({ next: p => { if (mine === this.seq) this.posts.set(p); }, error: e => this.error.set(errorMessage(e)) });
     }
   }
 }

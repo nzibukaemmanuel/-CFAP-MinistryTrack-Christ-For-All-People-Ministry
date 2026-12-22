@@ -99,6 +99,10 @@ public class DashboardService {
         }
         if (SecurityUtils.hasAuthority("PRAYER_MANAGE")) add(items, "prayer", "New prayer requests", count("select count(*) from prayer_requests where status = 'NEW'"), "/prayer");
         if (SecurityUtils.hasAuthority("USER_MANAGE")) add(items, "registrations", "Account requests waiting for approval", count("select count(*) from users where registration_status = 'PENDING'"), "/users");
+        if (SecurityUtils.hasAuthority("CARE_MANAGE")) {
+            add(items, "care-mine", "Care items assigned to you", count("select count(*) from care_items where status = 'OPEN' and owner_id = ?", me), "/care");
+            add(items, "care-overdue", "Care items past their due date", count("select count(*) from care_items where status = 'OPEN' and due_on < ?", java.sql.Date.valueOf(java.time.LocalDate.now())), "/care?view=overdue");
+        }
         boolean managesAll = SecurityUtils.isSystemAdmin() || SecurityUtils.hasAuthority("MINISTRY_MANAGE");
         long requests = managesAll
                 ? count("select count(*) from ministry_join_requests where status = 'PENDING'")

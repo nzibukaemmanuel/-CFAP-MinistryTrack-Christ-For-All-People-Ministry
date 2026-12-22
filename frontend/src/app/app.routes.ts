@@ -48,6 +48,7 @@ export const routes: Routes = [
       { path: 'objectives/:id', title: 'Objective', loadComponent: () => import('./features/objectives/objective-detail').then(m => m.ObjectiveDetailPage) },
       { path: 'outreach', title: 'Outreach', loadComponent: () => import('./features/outreach/outreach-overview').then(m => m.OutreachOverview) },
       { path: 'prayer', title: 'Prayer requests', canActivate: [permissionGuard], data: { permissions: ['PRAYER_MANAGE'] }, loadComponent: () => import('./features/prayer/prayer-page').then(m => m.PrayerPage) },
+      { path: 'care', title: 'Pastoral care', canActivate: [permissionGuard], data: { permissions: ['CARE_MANAGE'] }, loadComponent: () => import('./features/care/care-page').then(m => m.CarePage) },
       { path: 'notifications', title: 'Notifications', loadComponent: () => import('./features/notifications/notifications-page').then(m => m.NotificationsPage) },
       { path: 'feedback', title: 'Feedback', loadComponent: () => import('./features/feedback/feedback-page').then(m => m.FeedbackPage) },
       { path: 'budgets', title: 'Budgets', loadComponent: () => import('./features/finance/budgets-list').then(m => m.BudgetsList) },

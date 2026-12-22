@@ -74,3 +74,6 @@ blocked, leaving pages unstyled. Both assets are now external files.
 - Prayer requests are readable only with `PRAYER_MANAGE`. Notifications never contain the request text. Closing a request deletes the contact. Every status change is audited.
 - Registration always answers "received" so the form cannot reveal who has an account. The new account is disabled until a `USER_MANAGE` holder approves it, holds only the Ministry Member role, and a pending account that signs in is told so (after a correct password only).
 - The map link on the home page must be `https://`; it opens with `noopener noreferrer`.
+
+## Pastoral care
+Care items name real people and their needs, so only `CARE_MANAGE` holders (System Administrator, Pastor) can read or write them; everyone else gets 403. Notes are append-only, items are closed rather than deleted, reopening keeps the earlier outcome in the history, and every change is audited. The assignment notification never contains the person's name or the details.

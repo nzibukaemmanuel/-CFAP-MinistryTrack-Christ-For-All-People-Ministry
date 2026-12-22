@@ -74,3 +74,6 @@ Next: the staff-portal list (scheduled backups, pastoral care, reminders, bulk i
 
 ## Scheduled backups (2026-12-22)
 `ops/install-backup-schedule.sh` installs the nightly cron job and `ops/check-backup.sh` reports a missing or stale backup. Tested the check here (fresh passes, stale fails). The cron install itself needs the Linux server: it was not run on this Windows machine. Copying backups off the host is still manual.
+
+## Pastoral care (2026-12-22)
+New module: care items with owner, due date, append-only notes, close/reopen, overview attention items. Migration 025, permission CARE_MANAGE (Administrator, Pastor). Also fixed a real race in the portal admin page (a slow older tab response could replace a newer one), found as a flaky e2e. 131 backend, 131 frontend, 22 e2e tests. Not yet: automatic overdue reminders (next item).

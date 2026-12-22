@@ -40,6 +40,7 @@ export function notificationLink(n: AppNotification): string[] | null {
     case 'ACTIVITY': return ['/activities', n.entityId ?? ''];
     case 'REPORT': return ['/reports', n.entityId ?? ''];
     case 'BUDGET': return ['/budgets'];
+    case 'CARE_ITEM': return ['/care'];
     case 'PRAYER_REQUEST': return ['/prayer'];
     case 'USER': return n.type === 'REGISTRATION_REQUEST' ? ['/users'] : null;
     case 'MINISTRY': return n.type.startsWith('JOIN_') ? ['/membership'] : ['/ministries', n.entityId ?? ''];
