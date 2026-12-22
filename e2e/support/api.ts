@@ -14,7 +14,9 @@ function required(name: string): string {
 export async function api(): Promise<APIRequestContext> { return request.newContext({ baseURL: base }); }
 
 async function login(ctx: APIRequestContext, email: string, password: string): Promise<string> {
-  const r = await ctx.post('/api/v1/auth/login', { data: { email, password } });
+  let r = await ctx.post('/api/v1/auth/login', { data: { email, password } });
+  // the API allows 30 sign-ins a minute per address; wait for the window to pass instead of failing the run
+  for (let i = 0; i < 3 && r.status() === 429; i++) { await new Promise(res => setTimeout(res, 21_000)); r = await ctx.post('/api/v1/auth/login', { data: { email, password } }); }
   expect(r.ok(), `login ${email}`).toBeTruthy();
   return (await r.json()).data.accessToken as string;
 }
@@ -74,8 +76,13 @@ export async function signIn(page: Page, user: TestUser): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill(user.password);
+  const throttled = page.waitForResponse(r => r.url().endsWith('/api/v1/auth/login') && r.status() === 429, { timeout: 8_000 }).then(() => true, () => false);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/overview/);
+  if (await throttled) {
+    await page.waitForTimeout(21_000);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+  }
+  await expect(page).toHaveURL(/\/overview/, { timeout: 30_000 });
 }
 
 let shared: Promise<Scenario> | null = null;

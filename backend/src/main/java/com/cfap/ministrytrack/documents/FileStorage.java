@@ -94,8 +94,16 @@ public class FileStorage {
             String key = UUID.randomUUID().toString();
             Path target = resolve(key);
             Files.createDirectories(target.getParent());
-            try (InputStream all = file.getInputStream()) { Files.copy(all, target, StandardCopyOption.REPLACE_EXISTING); }
-            return new StoredMedia(key, name, type, file.getSize(), media);
+            long size = file.getSize();
+            if ("IMAGE".equals(media) && ("png".equals(ext) || "jpg".equals(ext) || "jpeg".equals(ext))) {
+                // resize, turn upright and drop metadata (GPS position, camera details) before the photo can be published
+                byte[] optimized = ImageOptimizer.optimize(file.getBytes(), ext);
+                Files.write(target, optimized);
+                size = optimized.length;
+            } else {
+                try (InputStream all = file.getInputStream()) { Files.copy(all, target, StandardCopyOption.REPLACE_EXISTING); }
+            }
+            return new StoredMedia(key, name, type, size, media);
         } catch (IOException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_FAILED", "The file could not be saved");
         }

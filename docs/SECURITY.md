@@ -25,6 +25,9 @@ Only `/api/v1/public/portal/**` is open. It exposes published, unexpired posts a
 ## Live stream and attachments
 The notification stream requires the same bearer token as the rest of the API and only ever carries the signed-in user's own notifications; at most five open streams per user. Portal files (documents) are checked by extension and file signature, virus-scanned and always served as attachments. nginx does not buffer the stream and allows it to stay open.
 
+## Photo privacy
+Every PNG or JPEG uploaded to the portal is decoded and written again: it is turned upright using the camera's orientation, shrunk to at most 1600 pixels on its longest side, and saved without any metadata, so GPS position and camera details never reach the public. A file that cannot be decoded is refused, and a photo of more than 40 million pixels is refused before decoding. GIF and WEBP files are stored as sent. Documents attached to activities are not re-encoded.
+
 ## Data protection
 - DTOs only; JPA entities never leave the service layer.
 - History is append-only: budgets, spending, attendance and outreach records are voided with a reason, not deleted.

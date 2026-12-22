@@ -89,7 +89,15 @@ class PortalApiTest extends IntegrationTestBase {
         assertThat(body(send("GET", "/api/v1/public/portal/events", null, null))).contains(approvedTitle);
     }
 
-    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final byte[] PNG = realPng();
+
+    private static byte[] realPng() {
+        try {
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+    }
     private static final byte[] MP4 = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
 
     private org.springframework.mock.web.MockHttpServletResponse upload(String token, String postId, String name, byte[] bytes) throws Exception {

@@ -41,6 +41,9 @@ Signed-in people see new notifications appear instantly (a message and the bell 
 ## Joining a department (everyone)
 Open **Join a department**, choose a department and press **Request to join** (a short message is optional). The leader is notified and answers; you are notified of the answer. You can withdraw a waiting request under **My requests**. Department leaders (and administrators) see **Requests waiting for you** on the same page and can approve, or decline with a reason.
 
+## Photos on the portal
+Photos are made web-friendly automatically (large ones are reduced) and location information is removed from them, so it is safe to publish pictures taken on a phone.
+
 ## Proposing portal posts (Department Leader)
 Under **Members portal** you can write a highlight, news item, event or activity update for the department you lead and attach photos, videos and files. Press **Send for review**: the pastor is notified and decides. If it is sent back, the reason shows under the title; change it and send again. When it is published you are told. You cannot go live or change a post that is waiting for review.
 

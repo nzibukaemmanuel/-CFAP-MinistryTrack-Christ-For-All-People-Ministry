@@ -60,3 +60,6 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 ## Membership self-service (2026-12-22)
 - Migration 022 and /membership page: browse departments, request to join, withdraw; leaders approve or decline with a reason; notifications both ways. Not done yet: RSVP to events, a member profile of their own attendance.
 - My participation on the profile page (GET /api/v1/membership/me). RSVP was not rebuilt: "I'm interested" on an activity already does that.
+
+## Photo optimisation (2026-12-22)
+- Portal PNG/JPEG uploads are resized (max 1600 px), rotated upright and stripped of metadata (GPS) on upload. WEBP and GIF unchanged.
