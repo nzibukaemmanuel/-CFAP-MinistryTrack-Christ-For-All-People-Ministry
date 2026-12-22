@@ -30,6 +30,7 @@ export const routes: Routes = [
       { path: 'objectives/:id', title: 'Objective', loadComponent: () => import('./features/objectives/objective-detail').then(m => m.ObjectiveDetailPage) },
       { path: 'outreach', title: 'Outreach', loadComponent: () => import('./features/outreach/outreach-overview').then(m => m.OutreachOverview) },
       { path: 'notifications', title: 'Notifications', loadComponent: () => import('./features/notifications/notifications-page').then(m => m.NotificationsPage) },
+      { path: 'feedback', title: 'Feedback', loadComponent: () => import('./features/feedback/feedback-page').then(m => m.FeedbackPage) },
       { path: 'budgets', title: 'Budgets', loadComponent: () => import('./features/finance/budgets-list').then(m => m.BudgetsList) },
       { path: 'reports', title: 'Reports', loadComponent: () => import('./features/reports/reports-list').then(m => m.ReportsList) },
       { path: 'reports/:id', title: 'Report', loadComponent: () => import('./features/reports/report-detail').then(m => m.ReportDetailPage) },
