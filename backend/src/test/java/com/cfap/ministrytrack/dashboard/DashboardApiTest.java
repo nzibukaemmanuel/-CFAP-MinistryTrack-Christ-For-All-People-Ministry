@@ -51,10 +51,10 @@ class DashboardApiTest extends IntegrationTestBase {
         assertThat(((Number) JsonPath.read(send("GET", "/api/v1/dashboard", leader, null), "$.data.activitiesByStatus.APPROVED")).intValue()).isEqualTo(1);
         assertThat(p).contains("\"finance\"");
 
-        // the administrator sees system figures only: no activity analytics, no finance
+        // the administrator has full access: church-wide scope, finance and system figures
         String a = send("GET", "/api/v1/dashboard", admin, null);
-        assertThat((String) JsonPath.read(a, "$.data.scope")).isEqualTo("PERSONAL");
-        assertThat(a).contains("activeUsers").doesNotContain("finance\":{").doesNotContain("activitiesByStatus");
+        assertThat((String) JsonPath.read(a, "$.data.scope")).isEqualTo("CHURCH");
+        assertThat(a).contains("activeUsers").contains("finance").contains("activitiesByStatus");
         // an ordinary member gets a personal view with nothing church-wide
         String m = send("GET", "/api/v1/dashboard", member, null);
         assertThat(m).doesNotContain("activitiesByStatus").doesNotContain("pending").doesNotContain("activeUsers");

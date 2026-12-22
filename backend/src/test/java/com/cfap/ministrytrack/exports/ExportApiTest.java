@@ -32,12 +32,13 @@ class ExportApiTest extends IntegrationTestBase {
         String mid = JsonPath.read(json("POST", "/api/v1/ministries", pastor, "{\"name\":\"" + name + "\"}"), "$.data.id");
         json("PUT", "/api/v1/ministries/" + mid + "/leader", pastor, "{\"leaderId\":\"" + leaderU.getId() + "\"}");
 
-        // the administrator and ordinary members have no export permission at all
-        for (String t : new String[] {admin, member}) assertThat(call("GET", "/api/v1/exports/activities", t, null).getStatus()).isEqualTo(403);
+        // ordinary members have no export permission; the administrator has everything
+        assertThat(call("GET", "/api/v1/exports/activities", admin, null).getStatus()).isEqualTo(200);
+        for (String t : new String[] {member}) assertThat(call("GET", "/api/v1/exports/activities", t, null).getStatus()).isEqualTo(403);
         // reports and objectives export through the same permission gate
         for (String d : new String[] {"reports", "objectives"}) {
             assertThat(call("GET", "/api/v1/exports/" + d + "?format=csv", pastor, null).getStatus()).isEqualTo(200);
-            assertThat(call("GET", "/api/v1/exports/" + d + "?format=csv", admin, null).getStatus()).isEqualTo(403);
+            assertThat(call("GET", "/api/v1/exports/" + d + "?format=csv", admin, null).getStatus()).isEqualTo(200);
         }
         // leaders export their own ministry's finance as CSV, with download headers
         MockHttpServletResponse r = call("GET", "/api/v1/exports/finance?format=csv&ministryId=" + mid, leader, null);

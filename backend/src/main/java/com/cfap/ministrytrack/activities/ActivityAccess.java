@@ -35,7 +35,7 @@ public class ActivityAccess {
     private boolean isCoordinator(Activity a) {
         UUID me = me();
         return me != null && SecurityUtils.hasAuthority("ACTIVITY_EXECUTE")
-                && assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR);
+                && (SecurityUtils.isSystemAdmin() || assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR));
     }
 
     /** Leader of the ministry (with planning permission) or an assigned coordinator. */

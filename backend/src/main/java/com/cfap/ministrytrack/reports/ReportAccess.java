@@ -34,6 +34,6 @@ public class ReportAccess {
     public boolean canAuthor(com.cfap.ministrytrack.activities.Activity a) {
         UUID me = me();
         return me != null && SecurityUtils.hasAuthority("REPORT_SUBMIT")
-                && assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR);
+                && (SecurityUtils.isSystemAdmin() || assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR));
     }
 }

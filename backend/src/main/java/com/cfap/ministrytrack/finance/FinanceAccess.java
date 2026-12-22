@@ -32,7 +32,7 @@ public class FinanceAccess {
     public boolean isRecorder(Activity a) {
         UUID me = SecurityUtils.currentUserId().orElse(null);
         return me != null && SecurityUtils.hasAuthority("EXPENDITURE_RECORD")
-                && assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR);
+                && (SecurityUtils.isSystemAdmin() || assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR));
     }
 
     public boolean canView(Activity a) { return canViewMinistry(a.getMinistry()) || isRecorder(a); }

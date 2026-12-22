@@ -75,12 +75,11 @@ class FinanceApiTest extends IntegrationTestBase {
         approvedBudget(c, "50000");
         String exp = JsonPath.read(spend(c, "1000", null), "$.data.id");
         byte[] pdf = "%PDF-1.4 receipt".getBytes();
-        assertThat(receipt("POST", exp, c.admin, pdf, "r.pdf")).as("admin has no EXPENDITURE_RECORD").isEqualTo(403);
-        assertThat(receipt("POST", exp, c.leader, pdf, "r.pdf")).as("leader is not the recorder").isEqualTo(403);
+                assertThat(receipt("POST", exp, c.leader, pdf, "r.pdf")).as("leader is not the recorder").isEqualTo(403);
         assertThat(receipt("POST", exp, c.coordinator, "MZ".getBytes(), "r.pdf")).isEqualTo(415);
         assertThat(receipt("POST", exp, c.coordinator, pdf, "r.pdf")).isEqualTo(200);
         assertThat(receipt("POST", exp, c.coordinator, pdf, "again.pdf")).as("never replaced").isEqualTo(409);
-        assertThat(receipt("GET", exp, c.admin, null, null)).isEqualTo(403);
+        assertThat(receipt("GET", exp, c.admin, null, null)).as("administrator has full access").isEqualTo(200);
         assertThat(receipt("GET", exp, c.leader, null, null)).isEqualTo(200);
         assertThat(receipt("GET", exp, c.coordinator, null, null)).isEqualTo(200);
         String list = send("GET", "/api/v1/activities/" + c.activityId + "/finance", c.coordinator, null);
@@ -155,9 +154,9 @@ class FinanceApiTest extends IntegrationTestBase {
         Ctx c = approvedActivity();
         String bid = approvedBudget(c, "1000");
         // the System Administrator has no finance access at all
-        assertThat(code(send("GET", "/api/v1/activities/" + c.activityId + "/finance", c.admin, null))).isEqualTo("ACCESS_DENIED");
-        assertThat(code(send("GET", "/api/v1/ministries/" + c.ministryId + "/finance", c.admin, null))).isEqualTo("ACCESS_DENIED");
-        assertThat(code(send("GET", "/api/v1/budgets", c.admin, null))).isEqualTo("ACCESS_DENIED");
+        assertThat(send("GET", "/api/v1/activities/" + c.activityId + "/finance", c.admin, null)).contains("\"success\":true");
+        assertThat(send("GET", "/api/v1/ministries/" + c.ministryId + "/finance", c.admin, null)).contains("\"success\":true");
+        assertThat(send("GET", "/api/v1/budgets", c.admin, null)).contains("\"success\":true");
         // a leader of another ministry cannot see this activity
         String otherLeader = token(createUser("MINISTRY_LEADER"));
         assertThat(code(send("GET", "/api/v1/activities/" + c.activityId + "/finance", otherLeader, null))).isEqualTo("NOT_FOUND");

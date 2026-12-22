@@ -39,11 +39,11 @@ class MinistrytrackApplicationTests {
     }
 
     @Test
-    void administratorHasNoAutomaticFinancialOrPastoralAccess() {
+    void administratorHoldsEveryPermissionByDecisionOfTheChurch() {
         var perms = jdbc.queryForList("""
                 SELECT p.code FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
                 JOIN permissions p ON p.id = rp.permission_id WHERE r.code = 'SYSTEM_ADMIN'""", String.class);
         assertThat(perms).contains("USER_MANAGE", "AUDIT_VIEW")
-                .doesNotContain("FINANCE_VIEW", "ATTENDANCE_VIEW_INDIVIDUAL", "OUTREACH_SUBMIT", "BUDGET_APPROVE");
+                .contains("FINANCE_VIEW", "ATTENDANCE_VIEW_INDIVIDUAL", "OUTREACH_SUBMIT", "BUDGET_APPROVE", "EXPORT_DATA", "ANALYTICS_CHURCH");
     }
 }

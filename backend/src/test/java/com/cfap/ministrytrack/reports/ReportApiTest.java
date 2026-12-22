@@ -88,7 +88,7 @@ class ReportApiTest extends IntegrationTestBase {
         assertThat(attach("POST", base, c.coord, png, "late.png")).isEqualTo(422);
         assertThat(attach("GET", base + "/" + aid + "/download", c.leader, null, null)).isEqualTo(200);
         assertThat(attach("POST", base, c.leader, png, "l.png")).isEqualTo(403);
-        assertThat(attach("GET", base + "/" + aid + "/download", c.admin, null, null)).isEqualTo(404);
+        assertThat(attach("GET", base + "/" + aid + "/download", c.admin, null, null)).as("administrator has full access").isEqualTo(200);
         assertThat(code(send("POST", base + "/" + aid + "/remove", c.coord, "{\"reason\":\"oops\"}"))).isEqualTo("REPORT_LOCKED");
     }
 
@@ -156,15 +156,15 @@ class ReportApiTest extends IntegrationTestBase {
     }
 
     @Test
-    void draftsArePrivateAndReportsAreNotVisibleToMembersOrAdministrators() throws Exception {
+    void draftsArePrivateAndSubmittedReportsAreNotVisibleToMembers() throws Exception {
         Ctx c = ctx(true);
         String id = JsonPath.read(create(c), "$.data.summary.id");
         for (String t : new String[] {c.leader, c.pastor, c.member, c.admin, c.otherCoord}) assertThat(code(send("GET", "/api/v1/reports/" + id, t, null))).isEqualTo("NOT_FOUND");
         send("PUT", "/api/v1/reports/" + id, c.coord, FULL);
         send("POST", "/api/v1/reports/" + id + "/submit", c.coord, null);
         for (String t : new String[] {c.leader, c.pastor}) assertThat(status(send("GET", "/api/v1/reports/" + id, t, null))).isEqualTo("SUBMITTED");
-        for (String t : new String[] {c.member, c.admin, c.otherCoord}) assertThat(code(send("GET", "/api/v1/reports/" + id, t, null))).isEqualTo("NOT_FOUND");
-        assertThat((List<?>) JsonPath.read(send("GET", "/api/v1/reports?activityId=" + c.activityId, c.admin, null), "$.data.items")).isEmpty();
+        assertThat(status(send("GET", "/api/v1/reports/" + id, c.admin, null))).isEqualTo("SUBMITTED");
+        for (String t : new String[] {c.member, c.otherCoord}) assertThat(code(send("GET", "/api/v1/reports/" + id, t, null))).isEqualTo("NOT_FOUND");
         assertThat(code(send("POST", "/api/v1/reports/" + id + "/review", c.member, "{\"decision\":\"UNDER_REVIEW\"}"))).isEqualTo("ACCESS_DENIED");
     }
 

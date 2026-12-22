@@ -24,7 +24,7 @@ public class AttendanceAccess {
     public boolean isRecorder(Activity a) {
         UUID me = SecurityUtils.currentUserId().orElse(null);
         return me != null && SecurityUtils.hasAuthority("ATTENDANCE_RECORD")
-                && assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR);
+                && (SecurityUtils.isSystemAdmin() || assignments.existsByActivityIdAndUserIdAndRoleAndRemovedAtIsNull(a.getId(), me, ActivityAssignment.Role.COORDINATOR));
     }
 
     public boolean canViewAggregateMinistry(Ministry m) { return ministries.viewAll() || ministries.isLeader(m); }

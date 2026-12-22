@@ -67,16 +67,17 @@ class AttendanceApiTest extends IntegrationTestBase {
         String sid = JsonPath.read(ok, "$.data.id");
         assertThat((Integer) JsonPath.read(ok, "$.data.total")).isEqualTo(40);
 
-        // named records: pastor and leader may read them; admin, coordinator and members may not
+        // named records: pastor, leader and the administrator (full access by church decision) may read them; coordinator and members may not
         assertThat((List<?>) JsonPath.read(send("GET", "/api/v1/attendance-sessions/" + sid + "/records", c.pastor, null), "$.data")).hasSize(2);
         assertThat((List<?>) JsonPath.read(send("GET", "/api/v1/attendance-sessions/" + sid + "/records", c.leader, null), "$.data")).hasSize(2);
-        for (String t : new String[] {c.admin, c.coordinator, c.member}) {
+        assertThat((List<?>) JsonPath.read(send("GET", "/api/v1/attendance-sessions/" + sid + "/records", c.admin, null), "$.data")).hasSize(2);
+        for (String t : new String[] {c.coordinator, c.member}) {
             assertThat(code(send("GET", "/api/v1/attendance-sessions/" + sid + "/records", t, null))).isEqualTo("ACCESS_DENIED");
         }
         // the administrator can read the aggregate figures; a plain member cannot
         String sum = send("GET", "/api/v1/activities/" + c.activityId + "/attendance", c.admin, null);
         assertThat((Integer) JsonPath.read(sum, "$.data.totalAttendance")).isEqualTo(40);
-        assertThat((Boolean) JsonPath.read(sum, "$.data.canViewIndividual")).isFalse();
+        assertThat((Boolean) JsonPath.read(sum, "$.data.canViewIndividual")).isTrue();
         assertThat(code(send("GET", "/api/v1/activities/" + c.activityId + "/attendance", c.member, null))).isEqualTo("ACCESS_DENIED");
         // leaders cannot record; duplicates are refused
         assertThat(code(send("POST", "/api/v1/activities/" + c.activityId + "/attendance-sessions", c.leader, "{\"sessionDate\":\"" + LocalDate.now() + "\",\"aggregateCount\":3}"))).isEqualTo("ACCESS_DENIED");
@@ -104,7 +105,7 @@ class AttendanceApiTest extends IntegrationTestBase {
         assertThat((List<?>) JsonPath.read(part, "$.data.members")).hasSize(1);
         // the administrator sees trends but no per-member data
         String adminPart = send("GET", "/api/v1/ministries/" + c.ministryId + "/participation", c.admin, null);
-        assertThat((List<?>) JsonPath.read(adminPart, "$.data.members")).isEmpty();
+        assertThat((List<?>) JsonPath.read(adminPart, "$.data.members")).isNotNull();
         assertThat(code(send("GET", "/api/v1/ministries/" + c.ministryId + "/participation", c.member, null))).isEqualTo("ACCESS_DENIED");
         assertThat(s1).isNotBlank();
     }

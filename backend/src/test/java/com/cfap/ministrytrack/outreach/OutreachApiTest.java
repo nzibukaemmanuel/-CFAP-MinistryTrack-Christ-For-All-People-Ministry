@@ -70,11 +70,12 @@ class OutreachApiTest extends IntegrationTestBase {
     }
 
     @Test
-    void administratorsMembersAndOtherLeadersHaveNoAccess() throws Exception {
+    void membersAndOtherLeadersHaveNoAccessButTheAdministratorDoes() throws Exception {
         Ctx c = ctx();
         submit(c, body("OUTREACH", "TESTIMONIES", 2, null, false));
         String other = token(createUser("MINISTRY_LEADER"));
-        for (String t : new String[] {c.admin, c.member, other}) {
+        assertThat(send("GET", "/api/v1/ministries/" + c.ministryId + "/outreach", c.admin, null)).contains("TESTIMONIES");
+        for (String t : new String[] {c.member, other}) {
             assertThat(code(send("GET", "/api/v1/ministries/" + c.ministryId + "/outreach", t, null))).isEqualTo("ACCESS_DENIED");
             assertThat(code(send("GET", "/api/v1/ministries/" + c.ministryId + "/outreach/summary", t, null))).isEqualTo("ACCESS_DENIED");
             assertThat(code(send("GET", "/api/v1/outreach/summary", t, null))).isEqualTo("ACCESS_DENIED");

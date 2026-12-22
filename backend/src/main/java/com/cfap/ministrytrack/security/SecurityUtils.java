@@ -23,6 +23,9 @@ public final class SecurityUtils {
         return a != null && a.getPrincipal() instanceof Jwt jwt ? Optional.ofNullable(jwt.getClaimAsString("email")) : Optional.empty();
     }
 
+    /** The church decided the System Administrator may do everything in the system (decision of 2026-12-22). */
+    public static boolean isSystemAdmin() { return hasAuthority("ROLE_SYSTEM_ADMIN"); }
+
     public static boolean hasAuthority(String authority) {
         Authentication a = SecurityContextHolder.getContext().getAuthentication();
         return a != null && a.getAuthorities().stream().anyMatch(g -> g.getAuthority().equals(authority));

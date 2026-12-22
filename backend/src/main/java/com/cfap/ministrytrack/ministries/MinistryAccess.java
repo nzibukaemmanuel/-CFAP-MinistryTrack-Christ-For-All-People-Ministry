@@ -19,6 +19,7 @@ public class MinistryAccess {
     public boolean manage() { return SecurityUtils.hasAuthority("MINISTRY_MANAGE"); }
 
     public boolean isLeader(Ministry m) {
+        if (SecurityUtils.isSystemAdmin()) return true;
         UUID me = SecurityUtils.currentUserId().orElse(null);
         return me != null && m.getLeader() != null && m.getLeader().getId().equals(me);
     }
