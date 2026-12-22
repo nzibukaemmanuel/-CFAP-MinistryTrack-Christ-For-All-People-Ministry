@@ -19,6 +19,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
     if (auth.user()!.mustChangePassword && !state.url.startsWith('/change-password')) {
       return router.createUrlTree(['/change-password']);
     }
+    if (auth.mfaSetupRequired() && !state.url.startsWith('/security')) return router.createUrlTree(['/security']);
     return true;
   }));
 };

@@ -3,6 +3,7 @@ package com.cfap.ministrytrack.auth;
 import com.cfap.ministrytrack.audit.AuditService;
 import com.cfap.ministrytrack.auth.AuthDtos.IssuedSession;
 import com.cfap.ministrytrack.auth.AuthDtos.SessionResponse;
+import com.cfap.ministrytrack.auth.mfa.MfaService;
 import com.cfap.ministrytrack.common.exception.ApiException;
 import com.cfap.ministrytrack.users.User;
 import com.cfap.ministrytrack.users.UserDto;
@@ -26,11 +27,13 @@ public class AuthService {
     private final AuditService audit;
     private final MailService mail;
     private final AuthProperties props;
+    private final MfaService mfa;
     private final String dummyHash;
 
     public AuthService(UserRepository users, RefreshSessionRepository sessions, PasswordResetTokenRepository resets,
                        LoginHistoryRepository history, TokenService tokens, PasswordEncoder encoder,
-                       LoginRateLimiter limiter, AuditService audit, MailService mail, AuthProperties props) {
+                       LoginRateLimiter limiter, AuditService audit, MailService mail, AuthProperties props, MfaService mfa) {
+        this.mfa = mfa;
         this.users = users; this.sessions = sessions; this.resets = resets; this.history = history;
         this.tokens = tokens; this.encoder = encoder; this.limiter = limiter; this.audit = audit;
         this.mail = mail; this.props = props;
@@ -71,8 +74,35 @@ public class AuthService {
             history.save(new LoginHistory(user.getId(), email, false, "ACCOUNT_DISABLED", ip, ua));
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED", "This account has been deactivated. Contact an administrator.");
         }
+        if (mfa.isEnabled(user.getId())) {
+            // right password, but nothing is signed in until a code is proven
+            return new IssuedSession(SessionResponse.challenge(mfa.createChallenge(user.getId())), null);
+        }
         user.registerSuccessfulLogin();
         history.save(new LoginHistory(user.getId(), email, true, null, ip, ua));
+        return newSession(user, UUID.randomUUID(), ip, ua);
+    }
+
+    /** Second step of sign-in: the one-time challenge plus a code from the authenticator app (or a recovery code). */
+    @Transactional(noRollbackFor = ApiException.class)
+    public IssuedSession verifyMfa(String challenge, String code, String ip, String ua) {
+        UUID userId = mfa.useChallengeAttempt(challenge);
+        User user = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "MFA_CHALLENGE_EXPIRED", "Your sign-in timed out. Please sign in again."));
+        limiter.check(ip, user.getEmail());
+        if (user.isLocked()) {
+            history.save(new LoginHistory(user.getId(), user.getEmail(), false, "ACCOUNT_LOCKED", ip, ua));
+            throw new ApiException(HttpStatus.LOCKED, "ACCOUNT_LOCKED", "This account is temporarily locked after repeated failed sign-ins. Try again later.");
+        }
+        if (!user.isEnabled()) throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED", "This account has been deactivated. Contact an administrator.");
+        if (!mfa.verify(user.getId(), code)) {
+            user.registerFailedLogin(props.maxFailedLogins(), props.lockDuration());
+            history.save(new LoginHistory(user.getId(), user.getEmail(), false, "BAD_MFA_CODE", ip, ua));
+            if (user.isLocked()) audit.record(user.getId(), user.getEmail(), "ACCOUNT_LOCKED", "User", user.getId(), "Too many wrong two-step codes");
+            throw MfaService.badCode();
+        }
+        mfa.finishChallenge(challenge);
+        user.registerSuccessfulLogin();
+        history.save(new LoginHistory(user.getId(), user.getEmail(), true, null, ip, ua));
         return newSession(user, UUID.randomUUID(), ip, ua);
     }
 
@@ -156,8 +186,9 @@ public class AuthService {
         String raw = TokenService.newOpaqueToken();
         sessions.save(new RefreshSession(user.getId(), TokenService.hash(raw), family,
                 Instant.now().plus(props.refreshTokenTtl()), ua, ip));
-        SessionResponse body = new SessionResponse(tokens.issueAccessToken(user), "Bearer",
-                tokens.accessTtlSeconds(), UserDto.from(user));
+        boolean setupRequired = mfa.setupRequired(user.getId());
+        SessionResponse body = new SessionResponse(tokens.issueAccessToken(user, setupRequired), "Bearer",
+                tokens.accessTtlSeconds(), UserDto.from(user), false, null, setupRequired);
         return new IssuedSession(body, raw);
     }
 }

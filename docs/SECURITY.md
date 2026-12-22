@@ -56,3 +56,14 @@ blocked, leaving pages unstyled. Both assets are now external files.
 - Two tabs refreshing at the same moment can invalidate the rotated refresh token and sign the user out.
 - Activity documents, report attachments and expense receipts are the only upload paths.
 - No independent penetration test has been performed; commission one before handling real data at scale.
+
+## Two-step sign-in (authenticator app)
+- **How it works.** After the password, a person enters a 6-digit code from an authenticator app (RFC 6238 TOTP: SHA-1, 30-second steps, one step of clock drift allowed). Until the code is proven, no session, refresh cookie or access token exists; the password step only yields a one-time challenge (stored hashed, valid 5 minutes, 5 attempts).
+- **Replay.** The last accepted time-step is stored per account, so a code can be used once. Wrong codes count toward the same account lockout as wrong passwords, and the rate limiter applies.
+- **Secrets at rest.** The authenticator secret is encrypted with AES-256-GCM. The key is derived from `JWT_SECRET`, so no extra secret is managed. **Changing `JWT_SECRET` makes stored secrets unreadable**: affected people then get `MFA_SECRET_UNREADABLE` and an administrator must reset their two-step sign-in (Users, row menu). Plan a JWT_SECRET rotation together with that.
+- **Recovery codes.** Ten one-time codes are shown once at setup; only their hashes are stored, and a used code is marked, not deleted. Getting new codes replaces all old ones.
+- **Turning it off** needs the password and a code, and is refused while the church requires it for everyone.
+- **Administrator reset** (permission USER_MANAGE) clears someone's two-step sign-in and signs them out everywhere, and is audited (`MFA_RESET`). It is refused for your own account, so a hijacked session cannot disable its own second factor.
+- **Required for everyone.** Settings > "Require two-step sign-in for everyone". While it is on, a person without it can sign in but every endpoint except setup, change-password, me and logout answers `403 MFA_SETUP_REQUIRED`. The switch refuses to turn on until the administrator has enrolled, so they cannot lock themselves out.
+- **Audit.** `MFA_ENABLED`, `MFA_DISABLED`, `MFA_RECOVERY_CODES_REGENERATED`, `MFA_RESET`, plus failed codes in the sign-in history (`BAD_MFA_CODE`).
+- **Not covered.** Hardware keys (WebAuthn) and SMS codes are not offered. Password reset by email does not bypass the second step.

@@ -20,8 +20,10 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
     private final UserService service;
     private final LoginHistoryRepository history;
+    private final com.cfap.ministrytrack.auth.mfa.MfaService mfa;
 
-    public UserController(UserService service, LoginHistoryRepository history) {
+    public UserController(UserService service, LoginHistoryRepository history, com.cfap.ministrytrack.auth.mfa.MfaService mfa) {
+        this.mfa = mfa;
         this.service = service; this.history = history;
     }
 
@@ -53,6 +55,13 @@ public class UserController {
     @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ApiResponse<UserDto> update(@PathVariable UUID id, @Valid @RequestBody UpdateUser body) {
         return ApiResponse.ok(service.update(id, body));
+    }
+
+    @PostMapping("/{id}/mfa/reset")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetMfa(@PathVariable UUID id) {
+        mfa.adminReset(com.cfap.ministrytrack.security.SecurityUtils.currentUserId().orElseThrow(), id);
     }
 
     @PatchMapping("/{id}/status")

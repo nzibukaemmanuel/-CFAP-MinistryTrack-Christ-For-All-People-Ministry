@@ -6,7 +6,7 @@ import { AuthService } from '../auth/auth.service';
 const isApi = (url: string) => url.startsWith('/api/');
 /** Endpoints that must never carry (or retry with) a bearer token. */
 const isAuthEndpoint = (url: string) =>
-  /\/api\/v1\/auth\/(login|refresh|logout|forgot-password|reset-password)$/.test(url) || url.startsWith('/api/v1/public/');
+  /\/api\/v1\/auth\/(login|mfa\/verify|refresh|logout|forgot-password|reset-password)$/.test(url) || url.startsWith('/api/v1/public/');
 
 const withToken = (req: HttpRequest<unknown>, token: string | null) =>
   token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;

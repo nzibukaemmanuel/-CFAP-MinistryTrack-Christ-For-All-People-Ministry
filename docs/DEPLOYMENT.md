@@ -38,6 +38,6 @@ In-browser recording (camera and microphone) only works over https or on localho
 ## Operations
 - Health: `GET /actuator/health/readiness` (used by the compose healthcheck).
 - Logs: `docker compose logs -f backend`. Sensitive actions are also in the in-app audit log (Administrator, `AUDIT_VIEW`).
-- Rotating `JWT_SECRET` signs everyone out.
+- Rotating `JWT_SECRET` signs everyone out **and makes stored two-step sign-in secrets unreadable** (they are encrypted with a key derived from it): afterwards, reset two-step sign-in for each affected person (Users, row menu). Keep recovery codes in mind: they are independent of the secret.
 - Rate limiting of sign-ins is in memory per backend instance: run a single backend replica, or move the limiter to a
   shared store (Redis) before scaling out.

@@ -7,7 +7,7 @@ import { apiErrorInterceptor } from './api-error.interceptor';
 import { authInterceptor } from './auth.interceptor';
 
 const session = (token: string) => ({ success: true, timestamp: '', data: { accessToken: token, tokenType: 'Bearer', expiresInSeconds: 900,
-  user: { id: '1', email: 'a@b.org', firstName: 'A', lastName: 'B', phone: null, enabled: true, mustChangePassword: false, roles: [], permissions: [], lastLoginAt: null, createdAt: '' } } });
+  user: { id: '1', email: 'a@b.org', firstName: 'A', lastName: 'B', phone: null, enabled: true, mustChangePassword: false, mfaEnabled: false, roles: [], permissions: [], lastLoginAt: null, createdAt: '' } } });
 
 describe('authInterceptor', () => {
   let client: HttpClient;

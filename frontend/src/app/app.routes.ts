@@ -36,6 +36,7 @@ export const routes: Routes = [
     children: [
       { path: 'overview', title: 'Overview', loadComponent: () => import('./features/overview/overview').then(m => m.Overview) },
       { path: 'profile', title: 'My profile', loadComponent: () => import('./features/profile/profile').then(m => m.Profile) },
+      { path: 'security', title: 'Two-step sign-in', loadComponent: () => import('./features/security/security-page').then(m => m.SecurityPage) },
       { path: 'change-password', title: 'Change password', loadComponent: () => import('./features/auth/change-password').then(m => m.ChangePassword) },
       { path: 'activities', title: 'Activities', loadComponent: () => import('./features/activities/activities-list').then(m => m.ActivitiesList) },
       { path: 'activities/:id', title: 'Activity', loadComponent: () => import('./features/activities/activity-detail').then(m => m.ActivityDetailPage) },

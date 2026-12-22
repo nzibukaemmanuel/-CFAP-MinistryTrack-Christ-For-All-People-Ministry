@@ -32,7 +32,7 @@ class SecurityHardeningTest {
 
     private static boolean isPublic(String path, HttpMethod method) {
         if (path.startsWith("/api/v1/public/")) return true;
-        return method == HttpMethod.POST && List.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
+        return method == HttpMethod.POST && List.of("/api/v1/auth/login", "/api/v1/auth/mfa/verify", "/api/v1/auth/refresh", "/api/v1/auth/logout",
                 "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").contains(path);
     }
 

@@ -20,11 +20,13 @@ export class AuthService {
 
   private readonly _user = signal<User | null>(null);
   private readonly _ready = signal(false);
+  private readonly _mfaSetup = signal(false);
   private token: string | null = null;
   private refreshing$: Observable<Session> | null = null;
 
   readonly user = this._user.asReadonly();
   readonly ready = this._ready.asReadonly();
+  readonly mfaSetupRequired = this._mfaSetup.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
   readonly displayName = computed(() => {
     const u = this._user();
@@ -52,7 +54,12 @@ export class AuthService {
 
   login(email: string, password: string): Observable<Session> {
     return this.http.post<ApiResponse<Session>>(`${AUTH}/login`, { email, password }).pipe(
-      map(r => r.data), tap(s => this.apply(s)));
+      map(r => r.data), tap(s => { if (!s.mfaRequired) this.apply(s); }));
+  }
+
+  /** Second step for people with two-step sign-in: the challenge from login plus a code (or a recovery code). */
+  verifyMfa(mfaToken: string, code: string): Observable<Session> {
+    return this.http.post<ApiResponse<Session>>(`${AUTH}/mfa/verify`, { mfaToken, code }).pipe(map(r => r.data), tap(s => this.apply(s)));
   }
 
   /** Single-flight: concurrent callers share one refresh (refresh tokens rotate, so parallel calls would clash). */
@@ -106,11 +113,13 @@ export class AuthService {
 
   private apply(s: Session): void {
     this.token = s.accessToken;
+    this._mfaSetup.set(s.mfaSetupRequired === true);
     this._user.set(s.user);
   }
 
   private clear(): void {
     this.token = null;
+    this._mfaSetup.set(false);
     this._user.set(null);
   }
 }

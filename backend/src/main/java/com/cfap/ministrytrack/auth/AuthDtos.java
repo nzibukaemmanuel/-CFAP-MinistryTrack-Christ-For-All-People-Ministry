@@ -16,7 +16,12 @@ public final class AuthDtos {
                                        @Size(max = 40) String phone) { }
 
     /** Returned in the body; the refresh token travels only in an HttpOnly cookie. */
-    public record SessionResponse(String accessToken, String tokenType, long expiresInSeconds, UserDto user) { }
+    public record SessionResponse(String accessToken, String tokenType, long expiresInSeconds, UserDto user,
+                                  boolean mfaRequired, String mfaToken, boolean mfaSetupRequired) {
+        /** Password accepted, but a code from the authenticator app is still needed: no session exists yet. */
+        public static SessionResponse challenge(String mfaToken) { return new SessionResponse(null, null, 0, null, true, mfaToken, false); }
+    }
+    public record MfaVerifyRequest(@NotBlank @Size(max = 200) String mfaToken, @NotBlank @Size(max = 32) String code) { }
 
     /** Service-internal: carries the raw refresh token to the controller, which puts it in the cookie. */
     public record IssuedSession(SessionResponse session, String refreshToken) { }

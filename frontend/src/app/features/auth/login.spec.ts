@@ -7,11 +7,13 @@ import { Login } from './login';
 
 describe('Login', () => {
   const login = vi.fn();
+  const verifyMfa = vi.fn();
   beforeEach(() => {
     login.mockReset();
+    verifyMfa.mockReset();
     TestBed.configureTestingModule({
       imports: [Login],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { login, isAuthenticated: signal(false) } }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: { login, verifyMfa, isAuthenticated: signal(false) } }],
     });
   });
 
@@ -52,5 +54,47 @@ describe('Login', () => {
     type(f, 'email', 'a@b.org'); type(f, 'password', 'whatever');
     (f.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     expect(nav).toHaveBeenCalledWith('/change-password');
+  });
+
+  it('asks for the authenticator code after the password, then signs in', () => {
+    login.mockReturnValue(of({ mfaRequired: true, mfaToken: 'challenge-1' }));
+    verifyMfa.mockReturnValue(of({ user: { mustChangePassword: false }, mfaSetupRequired: false }));
+    const f = render();
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    type(f, 'email', 'a@b.org'); type(f, 'password', 'whatever');
+    (f.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    expect(nav).not.toHaveBeenCalled();
+    expect(f.nativeElement.textContent).toContain('Two-step sign-in');
+    type(f, 'mfa-code', ' 123456 ');
+    (f.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    expect(verifyMfa).toHaveBeenCalledWith('challenge-1', '123456');
+    expect(nav).toHaveBeenCalledWith('/overview');
+  });
+
+  it('shows a wrong-code message, and returns to the password step when the challenge has expired', () => {
+    login.mockReturnValue(of({ mfaRequired: true, mfaToken: 'c' }));
+    const f = render();
+    type(f, 'email', 'a@b.org'); type(f, 'password', 'whatever');
+    (f.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    verifyMfa.mockReturnValueOnce(throwError(() => ({ status: 401, code: 'INVALID_MFA_CODE', message: 'That code is not right.', fieldErrors: [] })));
+    type(f, 'mfa-code', '000000');
+    (f.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role=alert]').textContent).toContain('That code is not right.');
+    verifyMfa.mockReturnValueOnce(throwError(() => ({ status: 401, code: 'MFA_CHALLENGE_EXPIRED', message: 'Your sign-in timed out.', fieldErrors: [] })));
+    (f.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('#password')).not.toBeNull();
+  });
+
+  it('sends people whose church requires two-step sign-in to set it up first', () => {
+    login.mockReturnValue(of({ user: { mustChangePassword: false }, mfaSetupRequired: true }));
+    const f = render();
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    type(f, 'email', 'a@b.org'); type(f, 'password', 'whatever');
+    (f.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    expect(nav).toHaveBeenCalledWith('/security');
   });
 });

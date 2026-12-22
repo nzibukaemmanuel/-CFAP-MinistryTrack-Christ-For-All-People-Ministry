@@ -132,6 +132,7 @@ export class UsersList {
   protected actions(u: User): RowAction[] {
     return [
       { label: 'Edit', run: () => this.edit(u) },
+      { label: 'Reset two-step sign-in', hidden: !u.mfaEnabled || u.id === this.me()?.id, run: () => this.resetMfa(u) },
       { label: u.enabled ? 'Deactivate' : 'Activate', danger: u.enabled, hidden: u.id === this.me()?.id, run: () => this.toggle(u) },
     ];
   }
@@ -150,6 +151,20 @@ export class UsersList {
   protected edit(u: User): void {
     this.dialog.open(UserFormDialog, { data: { roles: this.roles(), user: u }, width: '560px', autoFocus: 'first-tabbable' })
       .afterClosed().subscribe(saved => { if (saved) { this.toast.success('User updated.'); this.load(); } });
+  }
+
+  protected resetMfa(u: User): void {
+    this.confirm.ask({
+      title: 'Reset two-step sign-in?',
+      message: `${u.email} will be signed out everywhere and can sign in with just their password until they set up two-step sign-in again. Do this only for someone who lost their phone and recovery codes.`,
+      confirmLabel: 'Reset', danger: true,
+    }).subscribe(ok => {
+      if (!ok) return;
+      this.api.resetMfa(u.id).subscribe({
+        next: () => { this.toast.success('Two-step sign-in was reset.'); this.load(); },
+        error: e => this.toast.error(errorMessage(e)),
+      });
+    });
   }
 
   protected toggle(u: User): void {

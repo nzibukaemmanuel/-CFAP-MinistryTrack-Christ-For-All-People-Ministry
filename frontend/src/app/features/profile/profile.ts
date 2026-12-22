@@ -44,6 +44,7 @@ import { errorMessage } from '../../shared/util/errors';
           <div class="flex flex-wrap items-center gap-3">
             <button type="submit" class="btn-primary" [disabled]="saving()">Save changes</button>
             <a routerLink="/change-password" class="btn-ghost">Change password</a>
+            <a routerLink="/security" class="btn-ghost">Two-step sign-in</a>
           </div>
         </form>
       </div>

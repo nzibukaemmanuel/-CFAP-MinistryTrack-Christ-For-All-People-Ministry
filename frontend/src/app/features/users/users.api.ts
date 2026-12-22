@@ -36,6 +36,10 @@ export class UsersApi {
     return this.http.put<ApiResponse<User>>(`${this.base}/${id}/roles`, { roles }).pipe(map(r => r.data));
   }
 
+  resetMfa(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/mfa/reset`, {});
+  }
+
   setEnabled(id: string, enabled: boolean): Observable<User> {
     return this.http.patch<ApiResponse<User>>(`${this.base}/${id}/status`, { enabled }).pipe(map(r => r.data));
   }

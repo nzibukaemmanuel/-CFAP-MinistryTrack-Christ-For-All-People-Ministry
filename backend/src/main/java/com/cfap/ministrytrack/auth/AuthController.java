@@ -42,6 +42,14 @@ public class AuthController {
     @Operation(summary = "Sign in. Returns an access token; sets the refresh token as an HttpOnly cookie.")
     public ApiResponse<SessionResponse> login(@Valid @RequestBody LoginRequest body, HttpServletRequest req, HttpServletResponse res) {
         IssuedSession s = auth.login(body.email(), body.password(), req.getRemoteAddr(), req.getHeader(HttpHeaders.USER_AGENT));
+        if (s.refreshToken() != null) setCookie(res, s.refreshToken()); // no cookie until the second step is done
+        return ApiResponse.ok(s.session());
+    }
+
+    @PostMapping("/mfa/verify")
+    @Operation(summary = "Second sign-in step: the challenge from login plus an authenticator-app code or a recovery code.")
+    public ApiResponse<SessionResponse> verifyMfa(@Valid @RequestBody MfaVerifyRequest body, HttpServletRequest req, HttpServletResponse res) {
+        IssuedSession s = auth.verifyMfa(body.mfaToken(), body.code(), req.getRemoteAddr(), req.getHeader(HttpHeaders.USER_AGENT));
         setCookie(res, s.refreshToken());
         return ApiResponse.ok(s.session());
     }

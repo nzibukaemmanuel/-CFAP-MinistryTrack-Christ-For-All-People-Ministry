@@ -55,7 +55,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/v1/public/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/mfa/verify", "/api/v1/auth/refresh", "/api/v1/auth/logout",
                         "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
@@ -66,6 +66,7 @@ public class SecurityConfig {
                 .accessDeniedHandler((req, res, ex) -> write(res, 403, "ACCESS_DENIED", "You do not have permission to perform this action", req.getRequestURI())))
             .addFilterAfter(new com.cfap.ministrytrack.security.ActiveAccountFilter(jdbc), BearerTokenAuthenticationFilter.class)
             .addFilterAfter(new PasswordChangeRequiredFilter(), com.cfap.ministrytrack.security.ActiveAccountFilter.class)
+            .addFilterAfter(new com.cfap.ministrytrack.security.MfaSetupRequiredFilter(), PasswordChangeRequiredFilter.class)
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> write(res, 401, "UNAUTHENTICATED", "Authentication is required", req.getRequestURI()))
                 .accessDeniedHandler((req, res, ex) -> write(res, 403, "ACCESS_DENIED", "You do not have permission to perform this action", req.getRequestURI())));

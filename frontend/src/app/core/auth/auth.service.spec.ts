@@ -6,7 +6,7 @@ import { Session, User } from './auth.models';
 import { AuthService } from './auth.service';
 
 const user = (over: Partial<User> = {}): User => ({
-  id: '1', email: 'a@b.org', firstName: 'Ada', lastName: 'L', phone: null, enabled: true, mustChangePassword: false,
+  id: '1', email: 'a@b.org', firstName: 'Ada', lastName: 'L', phone: null, enabled: true, mustChangePassword: false, mfaEnabled: false,
   roles: ['PASTOR'], permissions: ['ACTIVITY_APPROVE'], lastLoginAt: null, createdAt: '', ...over,
 });
 const session = (token = 't1', u = user()): { success: boolean; data: Session; timestamp: string } =>

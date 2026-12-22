@@ -6,7 +6,7 @@ import { BrandingService } from '../../core/services/branding.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
 
-interface Switches { defaultRequiresApproval: boolean; emailNotifications: boolean }
+interface Switches { defaultRequiresApproval: boolean; emailNotifications: boolean; mfaRequired: boolean }
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Church name, product name, brand colours and currency (System Administrator). Changes apply to the whole system and the public portal. */
@@ -45,6 +45,8 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
             <span><span class="font-medium">New activities need approval</span><br /><span class="text-muted">When on, a submitted activity waits for the pastor or administrator. When off, it is approved as soon as the leader submits it. Activities already created keep the rule they were created under.</span></span></label>
           <label class="flex items-start gap-3 text-sm"><input type="checkbox" class="mt-1" formControlName="emailNotifications" />
             <span><span class="font-medium">Send email copies of notifications</span><br /><span class="text-muted">The master switch. Email also needs the mail server to be configured, and each person can still opt out on their Notifications page.</span></span></label>
+          <label class="flex items-start gap-3 text-sm"><input type="checkbox" class="mt-1" formControlName="mfaRequired" />
+            <span><span class="font-medium">Require two-step sign-in for everyone</span><br /><span class="text-muted">When on, everyone must set up an authenticator app, and is asked to do so at their next sign-in. Turn it on for your own account first (Profile, then Two-step sign-in), or this switch will refuse.</span></span></label>
         </fieldset>
         <div class="flex gap-2"><button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save settings' }}</button></div>
       </form>
@@ -65,6 +67,7 @@ export class SettingsPage {
     currency: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)]],
     defaultRequiresApproval: [true],
     emailNotifications: [false],
+    mfaRequired: [false],
   });
 
   constructor() {

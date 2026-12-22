@@ -64,3 +64,4 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 ## Photo optimisation (2026-12-22)
 - Portal PNG/JPEG uploads are resized (max 1600 px), rotated upright and stripped of metadata (GPS) on upload. WEBP and GIF unchanged.
 - 2026-12-22: Portal search and archive (public /search page, GET /api/v1/public/portal/search); CI fixed (mvnw executable bit); approval and email settings now change behaviour.
+- 2026-12-22: Two-step sign-in (authenticator app, recovery codes, admin reset, optional require-for-everyone).

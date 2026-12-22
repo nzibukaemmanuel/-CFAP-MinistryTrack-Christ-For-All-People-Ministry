@@ -51,7 +51,10 @@ public class TokenService {
 
     public JwtDecoder decoder() { return decoder; }
 
-    public String issueAccessToken(User u) {
+    public String issueAccessToken(User u) { return issueAccessToken(u, false); }
+
+    /** @param mfaSetupRequired the church requires two-step sign-in and this person has not set it up: only the setup endpoints work */
+    public String issueAccessToken(User u, boolean mfaSetupRequired) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(ISSUER).issuedAt(now).expiresAt(now.plus(props.accessTokenTtl()))
@@ -60,6 +63,7 @@ public class TokenService {
                 .claim("perms", u.getRoles().stream().flatMap(r -> r.getPermissions().stream()).map(Permission::getCode)
                         .distinct().sorted().toList())
                 .claim("mcp", u.isMustChangePassword())
+                .claim("mfr", mfaSetupRequired)
                 .build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }

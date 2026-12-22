@@ -5,11 +5,12 @@ import { firstValueFrom, isObservable, Observable } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { authGuard, guestGuard, permissionGuard } from './auth.guards';
 
-function setup(user: { mustChangePassword?: boolean; permissions?: string[] } | null) {
+function setup(user: { mustChangePassword?: boolean; permissions?: string[] } | null, mfaSetupRequired = false) {
+  const mfaSetup = signal(mfaSetupRequired);
   const current = signal(user as never);
   TestBed.configureTestingModule({
     providers: [provideRouter([]), { provide: AuthService, useValue: {
-      ready: signal(true), user: current, isAuthenticated: () => current() !== null,
+      ready: signal(true), mfaSetupRequired: () => mfaSetup(), user: current, isAuthenticated: () => current() !== null,
       hasAnyPermission: (p: string[]) => p.length === 0 || p.some(x => (user?.permissions ?? []).includes(x)),
     } }],
   });
@@ -31,6 +32,12 @@ describe('route guards', () => {
   it('authGuard lets signed-in users through', async () => {
     setup({ permissions: [] });
     expect(await run(authGuard)).toBe(true);
+  });
+
+  it('authGuard sends people who must set up two-step sign-in to the Security page, and only lets them stay there', async () => {
+    const router = setup({ permissions: [] }, true);
+    expect(router.serializeUrl(await run(authGuard) as UrlTree)).toBe('/security');
+    expect(await run(authGuard, {} as ActivatedRouteSnapshot, '/security')).toBe(true);
   });
 
   it('authGuard forces the change-password page for temporary passwords', async () => {

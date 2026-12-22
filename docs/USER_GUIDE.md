@@ -65,3 +65,8 @@ Every change is recorded in the audit log.
 
 ## Searching the archive (everyone)
 The **Search** link in the portal menu opens the archive. Type words from a title or text, and pick a type (news, events, stories, updates, live) and a year if you like. It finds everything that was ever published, including old announcements that have left the News page. Posts that are still drafts, waiting for review, archived or unpublished are never shown.
+
+## Two-step sign-in (everyone)
+Open **Profile > Two-step sign-in** and press **Set up**. Install an authenticator app (Google Authenticator, Microsoft Authenticator or Authy), scan the picture, type the 6-digit code it shows, and save the **recovery codes** you are given. From then on, signing in asks for your password and then a code. Lost your phone? Enter one recovery code instead of the app code (each works once), then set up again. If you have neither, ask an administrator to reset it for you (Users, row menu, **Reset two-step sign-in**); you can then sign in with your password and set it up again.
+
+The System Administrator can require it for everyone under **Settings**. Turn it on for your own account first. Once it is required, people who have not set it up are taken to the setup page when they sign in and cannot use the rest of the system until they finish.
