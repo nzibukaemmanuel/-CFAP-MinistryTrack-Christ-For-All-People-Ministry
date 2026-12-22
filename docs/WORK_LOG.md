@@ -47,3 +47,8 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 - Migration 019; nginx CSP, Permissions-Policy and upload limits updated.
 - Not done: leaders proposing highlights; Kinyarwanda/Luganda portal text needs native review.
 - Verification: backend 101, frontend 105, Playwright 11 (rebuilt Docker stack).
+
+## Live notifications and event posting (2026-12-22)
+- Server-sent-events stream for notifications; header opens it while signed in. Department members are notified when an activity is approved; everyone when an event, announcement or live post is published.
+- Posted events (date, place) with photos, videos, audio and files; public events page and home show them.
+- Migration 020. Limits: live push is in memory (single backend instance); visitors who are not signed in are not pushed anything; no browser push or SMS.

@@ -11,8 +11,8 @@ import { errorMessage } from '../../shared/util/errors';
 import { PortalApi, PortalPost, PostKind, StaffEvent } from './portal.api';
 import { PortalPostDialog } from './portal-post-dialog';
 
-type Tab = 'ANNOUNCEMENT' | 'HIGHLIGHT' | 'UPDATE,LIVE' | 'EVENTS';
-const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['HIGHLIGHT', 'Highlights and stories'], ['UPDATE,LIVE', 'Updates and live'], ['EVENTS', 'Events']];
+type Tab = 'ANNOUNCEMENT' | 'EVENT' | 'HIGHLIGHT' | 'UPDATE,LIVE' | 'EVENTS';
+const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['EVENT', 'Posted events'], ['HIGHLIGHT', 'Highlights and stories'], ['UPDATE,LIVE', 'Updates and live'], ['EVENTS', 'Activity events']];
 
 /** Staff page to manage what the public members portal shows. */
 @Component({
@@ -91,7 +91,7 @@ export class PortalAdmin {
   constructor() { this.load(); }
 
   protected eventPage(): StaffEvent[] { return slicePage(this.events(), this.eventPageNo()); }
-  protected kindLabel(k: PostKind): string { return { ANNOUNCEMENT: 'Announcement', HIGHLIGHT: 'Highlight', UPDATE: 'Update', LIVE: 'Live' }[k]; }
+  protected kindLabel(k: PostKind): string { return { EVENT: 'Event', ANNOUNCEMENT: 'Announcement', HIGHLIGHT: 'Highlight', UPDATE: 'Update', LIVE: 'Live' }[k]; }
   protected statusLabel(s: string): string { return { DRAFT: 'Draft', PUBLISHED: 'Published', ARCHIVED: 'Archived' }[s] ?? s; }
   protected switchTab(t: Tab): void { this.tab.set(t); this.pageNo = 0; this.load(); }
   protected go(p: number): void { this.pageNo = p; this.load(); }
@@ -106,7 +106,7 @@ export class PortalAdmin {
   }
 
   protected edit(post?: PortalPost): void {
-    const kind = this.tab() === 'HIGHLIGHT' ? 'HIGHLIGHT' : this.tab() === 'UPDATE,LIVE' ? 'UPDATE' : 'ANNOUNCEMENT';
+    const kind = this.tab() === 'EVENT' ? 'EVENT' : this.tab() === 'HIGHLIGHT' ? 'HIGHLIGHT' : this.tab() === 'UPDATE,LIVE' ? 'UPDATE' : 'ANNOUNCEMENT';
     this.dialog.open(PortalPostDialog, { data: { post, kind }, width: '640px', maxHeight: '90vh', autoFocus: 'dialog' })
       .afterClosed().subscribe(changed => { if (changed) this.load(); });
   }

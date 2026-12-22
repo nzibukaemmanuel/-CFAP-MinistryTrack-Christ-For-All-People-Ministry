@@ -192,6 +192,9 @@ public class ActivityService {
         audit.record("ACTIVITY_" + d.decision(), "ACTIVITY", a.getId(), comments);
         notifier.toUser(a.getCreatedBy().getId(), me.getId(), "ACTIVITY_DECIDED", d.decision() == ActivityApproval.Decision.APPROVED ? "Activity approved" : "Activity returned",
                 a.getTitle() + (comments == null ? "" : ": " + comments), "ACTIVITY", a.getId());
+        if (d.decision() == ActivityApproval.Decision.APPROVED) {
+            notifier.toMinistryMembers(a.getMinistry().getId(), me.getId(), a.getCreatedBy().getId(), "ACTIVITY_PLANNED", "New activity in your department", a.getTitle(), "ACTIVITY", a.getId());
+        }
         return detail(a);
     }
 

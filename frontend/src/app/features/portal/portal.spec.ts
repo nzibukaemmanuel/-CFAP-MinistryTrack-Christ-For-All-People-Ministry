@@ -71,3 +71,18 @@ describe('PortalAdmin', () => {
     expect(el.querySelectorAll('button[aria-haspopup=menu]').length).toBe(1);
   });
 });
+
+describe('PortalPostCard files and events', () => {
+  it('shows attached files as downloads and the event date and place', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient()] });
+    const f = TestBed.createComponent(PortalPostCard);
+    f.componentRef.setInput('post', post({ kind: 'EVENT', eventAt: '2027-01-10T09:00:00Z', location: 'Main hall',
+      media: [{ id: 'f1', type: 'FILE', fileName: 'programme.pdf', contentType: 'application/pdf', size: 2048 }] }));
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const link = el.querySelector('a[download]');
+    expect(link?.getAttribute('href')).toBe('/api/v1/public/portal/media/f1');
+    expect(link?.textContent).toContain('programme.pdf');
+    expect(el.textContent).toContain('Main hall');
+  });
+});

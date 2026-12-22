@@ -40,6 +40,7 @@ export function notificationLink(n: AppNotification): string[] | null {
     case 'ACTIVITY': return ['/activities', n.entityId ?? ''];
     case 'REPORT': return ['/reports', n.entityId ?? ''];
     case 'BUDGET': return ['/budgets'];
+    case 'PORTAL_POST': return n.type === 'PORTAL_EVENT' ? ['/events'] : n.type === 'PORTAL_LIVE' ? ['/gallery'] : ['/news'];
     default: return null;
   }
 }

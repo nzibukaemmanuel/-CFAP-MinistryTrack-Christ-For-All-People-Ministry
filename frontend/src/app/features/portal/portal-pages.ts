@@ -35,11 +35,16 @@ import { PortalPostCard } from './portal-post';
         <section aria-labelledby="events-h" class="space-y-3">
           <div class="flex items-center justify-between"><h2 id="events-h" class="text-xl font-bold">Upcoming events</h2><a routerLink="/events" class="text-sm underline">All events</a></div>
           <ul class="space-y-2">
+            @for (p of eventPosts().slice(0, 3); track p.id) {
+              <li class="card p-3"><p class="font-medium">{{ p.title }}</p>
+                <p class="text-xs text-muted">{{ p.eventAt | date: 'EEE d MMM, h:mm a' }}@if (p.location) { · {{ p.location }} }</p></li>
+            }
             @for (e of events().slice(0, 5); track e.id) {
               <li class="card p-3"><p class="font-medium">{{ e.title }}</p>
                 <p class="text-xs text-muted">{{ e.startAt | date: 'EEE d MMM, h:mm a' }}@if (e.location) { · {{ e.location }} }</p>
                 <p class="text-xs text-muted">{{ e.department }}</p></li>
-            } @empty { <li class="text-muted">No upcoming events.</li> }
+            }
+            @if (events().length === 0 && eventPosts().length === 0) { <li class="text-muted">No upcoming events.</li> }
           </ul>
         </section>
       </div>
@@ -65,6 +70,7 @@ export class PortalHome {
   protected readonly stories = signal<PortalPost[]>([]);
   protected readonly updates = signal<PortalPost[]>([]);
   protected readonly events = signal<PortalEvent[]>([]);
+  protected readonly eventPosts = signal<PortalPost[]>([]);
   protected readonly live = computed(() => this.updates().filter(p => p.liveNow));
   protected readonly gallery = computed(() => this.updates().filter(p => !p.liveNow));
 
@@ -74,8 +80,9 @@ export class PortalHome {
       stories: this.api.highlights().pipe(catchError(() => of([]))),
       updates: this.api.updates().pipe(catchError(() => of([]))),
       events: this.api.events().pipe(catchError(() => of([]))),
+      eventPosts: this.api.eventPosts().pipe(catchError(() => of([]))),
     }).pipe(takeUntilDestroyed()).subscribe(r => {
-      this.news.set(r.news); this.stories.set(r.stories); this.updates.set(r.updates); this.events.set(r.events); this.loading.set(false);
+      this.eventPosts.set(r.eventPosts); this.news.set(r.news); this.stories.set(r.stories); this.updates.set(r.updates); this.events.set(r.events); this.loading.set(false);
     });
   }
 }
@@ -93,6 +100,7 @@ export class PortalHome {
       @else {
         @switch (kind()) {
           @case ('events') {
+            @if (page() === 0 && eventPostList().length > 0) { <div class="grid gap-4 md:grid-cols-2">@for (p of eventPostList(); track p.id) { <app-portal-post [post]="p" /> }</div> }
             <ul class="grid gap-3 md:grid-cols-2">
               @for (e of eventRows(); track e.id) {
                 <li class="card flex gap-4 p-4">
@@ -133,6 +141,7 @@ export class PortalList {
   protected readonly page = signal(0);
   private readonly events = signal<PortalEvent[]>([]);
   private readonly posts = signal<PortalPost[]>([]);
+  protected readonly eventPostList = signal<PortalPost[]>([]);
   private readonly departments = signal<PortalDepartment[]>([]);
 
   protected readonly heading = computed(() => ({ events: 'Events', news: 'News', gallery: 'Gallery and live', stories: 'Stories', departments: 'Departments' })[this.kind()]);
@@ -152,7 +161,9 @@ export class PortalList {
   private load(): void {
     const done = { next: () => this.loading.set(false), error: () => { this.error.set(true); this.loading.set(false); } };
     switch (this.kind()) {
-      case 'events': this.api.events().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ ...done, next: v => { this.events.set(v); done.next(); } }); break;
+      case 'events':
+        this.api.eventPosts().pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef)).subscribe(v => this.eventPostList.set(v));
+        this.api.events().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ ...done, next: v => { this.events.set(v); done.next(); } }); break;
       case 'departments': this.api.departments().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ ...done, next: v => { this.departments.set(v); done.next(); } }); break;
       case 'stories': this.api.highlights().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ ...done, next: v => { this.posts.set(v); done.next(); } }); break;
       case 'gallery': this.api.updates().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ ...done, next: v => { this.posts.set(v); done.next(); } }); break;

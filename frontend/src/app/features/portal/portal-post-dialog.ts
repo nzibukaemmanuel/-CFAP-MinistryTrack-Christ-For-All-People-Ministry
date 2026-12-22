@@ -10,7 +10,7 @@ import { RecorderDialog } from './recorder-dialog';
 
 export interface PostDialogData { post?: PortalPost; kind?: PostKind; }
 
-const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIGHT', 'Highlight or testimony'], ['UPDATE', 'Activity update'], ['LIVE', 'Live broadcast']];
+const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIGHT', 'Highlight or testimony'], ['UPDATE', 'Activity update'], ['LIVE', 'Live broadcast'], ['EVENT', 'Event']];
 
 /** Write a portal post, attach photos, videos and audio (uploaded or recorded in the browser) and set an optional live link. */
 @Component({
@@ -34,6 +34,13 @@ const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIG
         <div class="field"><label for="pp-body">Text</label>
           <textarea id="pp-body" class="input min-h-28" formControlName="body" maxlength="4000" [class.invalid]="bad('body')"></textarea>
           @if (bad('body')) { <p class="field-error">Write some text (max 4000 characters).</p> }</div>
+        @if (form.controls.kind.value === 'EVENT') {
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="field"><label for="pp-when">Date and time</label><input id="pp-when" type="datetime-local" class="input" formControlName="eventAt" [class.invalid]="bad('eventAt')" />
+              @if (bad('eventAt')) { <p class="field-error">Choose when the event happens.</p> }</div>
+            <div class="field"><label for="pp-loc">Place</label><input id="pp-loc" class="input" formControlName="location" maxlength="200" /></div>
+          </div>
+        }
         <div class="field"><label for="pp-exp">Hide after (optional)</label>
           <input id="pp-exp" type="datetime-local" class="input" formControlName="expiresAt" /></div>
         <div class="field"><label for="pp-live">Live stream link (optional)</label>
@@ -47,11 +54,11 @@ const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIG
         @if (!post()) { <p class="text-sm text-muted">Save the post first, then add media.</p> }
         @else {
           <div class="mt-2 flex flex-wrap gap-2">
-            <input #picker type="file" class="hidden" multiple accept="image/*,video/*,audio/*" (change)="upload($event)" />
+            <input #picker type="file" class="hidden" multiple accept="image/*,video/*,audio/*,.pdf,.docx,.xlsx,.pptx,.txt" (change)="upload($event)" />
             <button type="button" class="btn-ghost" [disabled]="uploading()" (click)="picker.click()">Upload files</button>
             <button type="button" class="btn-ghost" [disabled]="uploading()" (click)="record()">Record video or audio</button>
           </div>
-          <p class="mt-1 text-xs text-muted">Images up to 10 MB, audio up to 50 MB, video up to 150 MB.</p>
+          <p class="mt-1 text-xs text-muted">Images up to 10 MB, files (PDF, Word, Excel, PowerPoint, text) up to 10 MB, audio up to 50 MB, video up to 150 MB.</p>
           @if (uploading()) { <p class="mt-2 text-sm" role="status">Uploading…</p> }
           @if (mediaError()) { <p role="alert" class="mt-2 text-sm text-danger">{{ mediaError() }}</p> }
           <ul class="mt-3 divide-y divide-line rounded-lg border border-line">
@@ -60,7 +67,8 @@ const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIG
                 @if (thumbs()[m.id]; as t) {
                   @if (m.type === 'IMAGE') { <img [src]="t" alt="" class="h-12 w-12 rounded object-cover" /> }
                   @else if (m.type === 'VIDEO') { <video [src]="t" class="h-12 w-16 rounded bg-black object-cover" muted></video> }
-                  @else { <audio [src]="t" controls class="h-10 w-48"></audio> }
+                  @else if (m.type === 'AUDIO') { <audio [src]="t" controls class="h-10 w-48"></audio> }
+                  @else { <span class="flex h-12 w-12 items-center justify-center rounded bg-brand/10 text-xs">FILE</span> }
                 } @else { <span class="flex h-12 w-12 items-center justify-center rounded bg-brand/10 text-xs">{{ m.type }}</span> }
                 <span class="min-w-0 flex-1 truncate">{{ m.fileName }}</span>
                 <app-row-actions [items]="[{ label: 'Remove', danger: true, run: () => remove(m) }]" [label]="'Actions for ' + m.fileName" />
@@ -101,6 +109,8 @@ export class PortalPostDialog implements OnDestroy {
     expiresAt: [toLocal(this.data.post?.expiresAt)],
     liveUrl: [this.data.post?.liveUrl ?? ''],
     liveNow: [this.data.post?.liveNow ?? false],
+    eventAt: [toLocal(this.data.post?.eventAt)],
+    location: [this.data.post?.location ?? ''],
   });
 
   constructor() {
@@ -110,16 +120,19 @@ export class PortalPostDialog implements OnDestroy {
 
   ngOnDestroy(): void { Object.values(this.thumbs()).forEach(u => URL.revokeObjectURL(u)); }
 
-  protected bad(n: 'title' | 'body'): boolean { const c = this.form.controls[n]; return c.invalid && (c.touched || c.dirty); }
+  protected bad(n: 'title' | 'body' | 'eventAt'): boolean {
+    if (n === 'eventAt') { const c = this.form.controls.eventAt; return this.form.controls.kind.value === 'EVENT' && !c.value && (c.touched || c.dirty); } const c = this.form.controls[n]; return c.invalid && (c.touched || c.dirty); }
 
   protected save(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
     if (!v.title.trim() || !v.body.trim()) { this.error.set('Title and text cannot be blank.'); return; }
+    if (v.kind === 'EVENT' && !v.eventAt) { this.form.controls.eventAt.markAsTouched(); return; }
     const body = {
       kind: v.kind, title: v.title.trim(), body: v.body.trim(), ministryId: v.ministryId || null,
       expiresAt: v.expiresAt ? new Date(v.expiresAt).toISOString() : null, liveUrl: v.liveUrl.trim() || null, liveNow: v.liveNow,
+      eventAt: v.kind === 'EVENT' && v.eventAt ? new Date(v.eventAt).toISOString() : null, location: v.kind === 'EVENT' ? v.location.trim() || null : null,
     };
     this.saving.set(true); this.error.set(null);
     const p = this.post();

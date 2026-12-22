@@ -173,6 +173,10 @@ Public, no sign-in (`/api/v1/public/portal`): `GET /events` (approved or running
 Staff (`/api/v1/portal`, permission `PORTAL_MANAGE`, held by System Administrator and Pastor): `GET /posts?kind=&status=&page=&size=`, `POST /posts`, `PUT /posts/{id}`, `POST /posts/{id}/publish|unpublish|archive`, `POST /posts/{id}/media` (multipart `file`, optional `caption`), `POST /posts/{id}/media/{mediaId}/remove`, `GET /media/{mediaId}` (preview), `GET /events`, `PUT /events/{id}/visibility`.
 Business errors: 422 `LIVE_LINK_NOT_ALLOWED` (only https YouTube, Vimeo or Facebook video links), 422 `LIVE_LINK_REQUIRED`, 415 for a disallowed or mismatching media type. Posts are archived, never deleted; removed media is marked, not erased.
 
+## Live notifications
+`GET /api/v1/notifications/stream` (signed in) is a server-sent-events stream; each new notification for the user arrives as an `notification` event with type, title, short message and the related entity, and the client then reads the full list through the normal API. The browser reads it with fetch because EventSource cannot send the access token. Notifications are created for: submissions and decisions (as before), department members when one of their activities is approved, and every enabled user when staff publish an event, announcement or live post.
+Portal additions: post kind `EVENT` (needs `eventAt`, optional `location`), media type `FILE` (PDF, DOCX, XLSX, PPTX, TXT up to 10 MB, downloaded as attachments), and public `GET /api/v1/public/portal/event-posts`.
+
 ## Settings (`/api/v1/settings`, SETTINGS_MANAGE)
 `GET` returns the system name, church name, abbreviation, brand colours and currency; `PUT` updates them (colours as #RRGGBB, currency as 3 letters) and audits the change. The public `/api/v1/public/branding` reflects it immediately.
 

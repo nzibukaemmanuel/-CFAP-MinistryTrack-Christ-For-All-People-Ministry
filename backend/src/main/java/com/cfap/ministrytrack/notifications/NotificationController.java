@@ -28,10 +28,15 @@ public class NotificationController {
     private final NotificationRepository repository;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final com.cfap.ministrytrack.auth.AuthProperties props;
+    private final LiveNotifications live;
 
-    public NotificationController(NotificationRepository repository, org.springframework.jdbc.core.JdbcTemplate jdbc, com.cfap.ministrytrack.auth.AuthProperties props) {
-        this.repository = repository; this.jdbc = jdbc; this.props = props;
+    public NotificationController(NotificationRepository repository, org.springframework.jdbc.core.JdbcTemplate jdbc, com.cfap.ministrytrack.auth.AuthProperties props, LiveNotifications live) {
+        this.repository = repository; this.jdbc = jdbc; this.props = props; this.live = live;
     }
+
+    /** Open stream of new notifications for the signed-in user (server-sent events). */
+    @GetMapping("/stream")
+    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter stream() { return live.register(me()); }
 
     @GetMapping("/preferences")
     public ApiResponse<Preferences> preferences() {

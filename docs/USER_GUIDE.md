@@ -32,6 +32,9 @@ Use the sun/moon button to switch theme. Menu items you cannot use are not shown
 ## Members portal (Pastor and System Administrator)
 The portal at the site's front page is open to everyone without signing in. Staff sign in at /login. Under **Members portal** you write announcements, highlights and testimonies, and activity updates. Save a post, then add photos, videos or audio by uploading files or recording straight from your camera or microphone (the browser asks permission; recording needs the https address). For a live service, start the broadcast on YouTube, Vimeo or Facebook, paste the link into the post and tick "We are live right now". Posts stay hidden until you choose Publish. On the Events tab you can hide an approved activity from the public list.
 
+## Live notifications and posting events
+Signed-in people see new notifications appear instantly (a message and the bell count) without refreshing: when an activity of their department is approved, and when staff publish an event, announcement or live service. Pastors and the System Administrator post events under **Members portal > Posted events**: give the title, date and place, save, then attach photos, videos, audio or files (PDF, Word, Excel, PowerPoint, text) and press Publish. Visitors to the public portal see the event with its pictures and downloadable files. Visitors who are not signed in are not pushed notifications; they see the portal when they open it.
+
 ## Settings (System Administrator)
 Under **Settings** you change the system name, church name, abbreviation, brand colours and currency. They apply at once to the staff system and the public portal.
 

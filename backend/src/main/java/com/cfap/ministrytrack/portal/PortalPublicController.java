@@ -63,6 +63,14 @@ public class PortalPublicController {
                 List.of(Timestamp.from(Instant.now())), "order by p.published_at desc limit 40", false));
     }
 
+    @GetMapping("/event-posts")
+    @Operation(summary = "Events posted by staff (with photos, videos and files) that have not passed")
+    @Transactional(readOnly = true)
+    public ApiResponse<List<PostDto>> eventPosts() {
+        return ApiResponse.ok(posts.find("where p.kind = 'EVENT' and p.status = 'PUBLISHED' and (p.expires_at is null or p.expires_at > ?) and (p.event_at is null or p.event_at > ?)",
+                List.of(Timestamp.from(Instant.now()), Timestamp.from(Instant.now().minusSeconds(6 * 3600))), "order by p.event_at asc limit 40", false));
+    }
+
     @GetMapping("/highlights")
     @Operation(summary = "Published highlights and testimonies")
     @Transactional(readOnly = true)
@@ -91,8 +99,8 @@ public class PortalPublicController {
     @Operation(summary = "A photo, video or audio file of a published post (supports range requests for seeking)")
     @Transactional(readOnly = true)
     public ResponseEntity<Resource> media(@PathVariable UUID id) {
-        List<String[]> r = jdbc.query("select m.storage_key, m.content_type, m.file_name from portal_media m join portal_posts p on p.id = m.post_id "
-                + "where m.id = ? and m.removed_at is null and p.status = 'PUBLISHED'", (rs, i) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}, id);
+        List<String[]> r = jdbc.query("select m.storage_key, m.content_type, m.file_name, m.media_type from portal_media m join portal_posts p on p.id = m.post_id "
+                + "where m.id = ? and m.removed_at is null and p.status = 'PUBLISHED'", (rs, i) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)}, id);
         if (r.isEmpty()) throw new NotFoundException("Media not found");
         return stream(r.get(0), storage);
     }
@@ -101,7 +109,7 @@ public class PortalPublicController {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(row[1]))
                 .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(row[2], java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, (row.length > 3 && "FILE".equals(row[3]) ? ContentDisposition.attachment() : ContentDisposition.inline()).filename(row[2], java.nio.charset.StandardCharsets.UTF_8).build().toString())
                 .body(new FileSystemResource(storage.path(row[0])));
     }
 }

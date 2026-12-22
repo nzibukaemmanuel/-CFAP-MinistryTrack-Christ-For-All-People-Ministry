@@ -75,17 +75,21 @@ public class FileStorage {
             Map.entry("mp3", "audio/mpeg"), Map.entry("m4a", "audio/mp4"), Map.entry("ogg", "audio/ogg"), Map.entry("wav", "audio/wav"), Map.entry("weba", "audio/webm"));
     private static final long IMAGE_MAX = 10L * 1024 * 1024, AUDIO_MAX = 50L * 1024 * 1024, VIDEO_MAX = 150L * 1024 * 1024;
 
+    private static final java.util.Set<String> DOCUMENT_EXTENSIONS = java.util.Set.of("pdf", "docx", "xlsx", "pptx", "txt");
+
     public StoredMedia storeMedia(MultipartFile file) {
         if (file == null || file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_REQUIRED", "Choose a file to upload");
         String name = cleanName(file.getOriginalFilename());
         String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
         String type = MEDIA_TYPES.get(ext);
-        if (type == null) throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FILE_TYPE_NOT_ALLOWED", "Allowed: photos (PNG, JPG, WEBP, GIF), video (MP4, MOV, WEBM) and audio (MP3, M4A, OGG, WAV)");
-        String media = type.startsWith("image/") ? "IMAGE" : type.startsWith("video/") ? "VIDEO" : "AUDIO";
-        long max = switch (media) { case "IMAGE" -> IMAGE_MAX; case "VIDEO" -> VIDEO_MAX; default -> AUDIO_MAX; };
+        boolean document = type == null && DOCUMENT_EXTENSIONS.contains(ext);
+        if (document) type = TYPES.get(ext);
+        if (type == null) throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FILE_TYPE_NOT_ALLOWED", "Allowed: photos (PNG, JPG, WEBP, GIF), video (MP4, MOV, WEBM), audio (MP3, M4A, OGG, WAV) and files (PDF, DOCX, XLSX, PPTX, TXT)");
+        String media = document ? "FILE" : type.startsWith("image/") ? "IMAGE" : type.startsWith("video/") ? "VIDEO" : "AUDIO";
+        long max = switch (media) { case "IMAGE" -> IMAGE_MAX; case "VIDEO" -> VIDEO_MAX; case "FILE" -> MAX_BYTES; default -> AUDIO_MAX; };
         if (file.getSize() > max) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "This " + media.toLowerCase(Locale.ROOT) + " can be at most " + (max / 1024 / 1024) + " MB");
         try (InputStream in = file.getInputStream()) {
-            if (!matchesMedia(ext, in.readNBytes(12))) throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FILE_CONTENT_MISMATCH", "The file content does not match its extension");
+            if (!(document ? matches(ext, in.readNBytes(8)) : matchesMedia(ext, in.readNBytes(12)))) throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FILE_CONTENT_MISMATCH", "The file content does not match its extension");
             try (InputStream scan = file.getInputStream()) { scanner.check(scan, name); }
             String key = UUID.randomUUID().toString();
             Path target = resolve(key);

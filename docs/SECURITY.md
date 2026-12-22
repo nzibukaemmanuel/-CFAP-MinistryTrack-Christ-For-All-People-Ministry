@@ -22,6 +22,9 @@ A report draft stays private to its author until submitted. Covered by backend t
 ## Members portal (public)
 Only `/api/v1/public/portal/**` is open. It exposes published, unexpired posts and approved upcoming events with title, department, time and place only: never budgets, attendance, people or reports. Media is served only while its post is published. Uploads are limited to PNG, JPG, WEBP, GIF, MP4, MOV, WEBM, MP3, M4A, OGG and WAV, are checked by file signature as well as extension, and go through the virus scanner. Live links are accepted only for https YouTube, Vimeo and Facebook video addresses, and the page embeds a server-rebuilt address, never the typed one. The CSP allows frames only from those three hosts; Permissions-Policy allows camera and microphone for this site only. Caveat: ClamAV's default StreamMaxLength (about 25 MB) rejects larger videos while scanning is enabled; raise it in clamd.conf (and the upload limits) if you need long recordings.
 
+## Live stream and attachments
+The notification stream requires the same bearer token as the rest of the API and only ever carries the signed-in user's own notifications; at most five open streams per user. Portal files (documents) are checked by extension and file signature, virus-scanned and always served as attachments. nginx does not buffer the stream and allows it to stay open.
+
 ## Data protection
 - DTOs only; JPA entities never leave the service layer.
 - History is append-only: budgets, spending, attendance and outreach records are voided with a reason, not deleted.

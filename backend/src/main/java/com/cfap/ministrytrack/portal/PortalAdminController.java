@@ -39,9 +39,9 @@ import org.springframework.web.multipart.MultipartFile;
 @PreAuthorize("hasAuthority('PORTAL_MANAGE')")
 @Tag(name = "Members portal (staff)")
 public class PortalAdminController {
-    public record PostForm(@NotNull @Pattern(regexp = "ANNOUNCEMENT|HIGHLIGHT|UPDATE|LIVE") String kind, @NotBlank @Size(max = 150) String title,
+    public record PostForm(@NotNull @Pattern(regexp = "ANNOUNCEMENT|HIGHLIGHT|UPDATE|LIVE|EVENT") String kind, @NotBlank @Size(max = 150) String title,
                            @NotBlank @Size(max = 4000) String body, UUID ministryId, UUID activityId, Instant expiresAt,
-                           @Size(max = 500) String liveUrl, Boolean liveNow) { }
+                           @Size(max = 500) String liveUrl, Boolean liveNow, Instant eventAt, @Size(max = 200) String location) { }
     public record EventRow(UUID id, String title, String department, String status, Instant startAt, Instant endAt, boolean visible) { }
     public record Visibility(@NotNull Boolean visible) { }
 
@@ -49,9 +49,10 @@ public class PortalAdminController {
     private final AuditService audit;
     private final PortalPosts posts;
     private final FileStorage storage;
+    private final com.cfap.ministrytrack.notifications.Notifier notifier;
 
-    public PortalAdminController(JdbcTemplate jdbc, AuditService audit, PortalPosts posts, FileStorage storage) {
-        this.jdbc = jdbc; this.audit = audit; this.posts = posts; this.storage = storage;
+    public PortalAdminController(JdbcTemplate jdbc, AuditService audit, PortalPosts posts, FileStorage storage, com.cfap.ministrytrack.notifications.Notifier notifier) {
+        this.jdbc = jdbc; this.audit = audit; this.posts = posts; this.storage = storage; this.notifier = notifier;
     }
 
     @GetMapping("/posts")
@@ -77,9 +78,10 @@ public class PortalAdminController {
     public ApiResponse<PostDto> create(@Valid @RequestBody PostForm f) {
         check(f);
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into portal_posts (id, kind, title, body, ministry_id, activity_id, expires_at, live_url, live_now, created_by) values (?,?,?,?,?,?,?,?,?,?)",
+        jdbc.update("insert into portal_posts (id, kind, title, body, ministry_id, activity_id, expires_at, live_url, live_now, created_by, event_at, location) values (?,?,?,?,?,?,?,?,?,?,?,?)",
                 id, f.kind(), f.title().trim(), f.body().trim(), f.ministryId(), f.activityId(), f.expiresAt() == null ? null : Timestamp.from(f.expiresAt()),
-                blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), SecurityUtils.currentUserId().orElseThrow());
+                blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), SecurityUtils.currentUserId().orElseThrow(),
+                f.eventAt() == null ? null : Timestamp.from(f.eventAt()), blank(f.location()));
         audit.record("PORTAL_POST_CREATED", "PORTAL_POST", id, f.kind());
         return ApiResponse.ok(posts.one(id, true));
     }
@@ -88,9 +90,10 @@ public class PortalAdminController {
     @Transactional
     public ApiResponse<PostDto> update(@PathVariable UUID id, @Valid @RequestBody PostForm f) {
         check(f);
-        int n = jdbc.update("update portal_posts set kind = ?, title = ?, body = ?, ministry_id = ?, activity_id = ?, expires_at = ?, live_url = ?, live_now = ?, updated_at = ? where id = ?",
+        int n = jdbc.update("update portal_posts set kind = ?, title = ?, body = ?, ministry_id = ?, activity_id = ?, expires_at = ?, live_url = ?, live_now = ?, updated_at = ?, event_at = ?, location = ? where id = ?",
                 f.kind(), f.title().trim(), f.body().trim(), f.ministryId(), f.activityId(), f.expiresAt() == null ? null : Timestamp.from(f.expiresAt()),
-                blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), Timestamp.from(Instant.now()), id);
+                blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), Timestamp.from(Instant.now()),
+                f.eventAt() == null ? null : Timestamp.from(f.eventAt()), blank(f.location()), id);
         if (n == 0) throw new NotFoundException("Post not found");
         audit.record("PORTAL_POST_UPDATED", "PORTAL_POST", id, null);
         return ApiResponse.ok(posts.one(id, true));
@@ -141,8 +144,8 @@ public class PortalAdminController {
     @GetMapping("/media/{mediaId}")
     @Transactional(readOnly = true)
     public ResponseEntity<Resource> previewMedia(@PathVariable UUID mediaId) {
-        List<String[]> r = jdbc.query("select storage_key, content_type, file_name from portal_media where id = ? and removed_at is null",
-                (rs, i) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}, mediaId);
+        List<String[]> r = jdbc.query("select storage_key, content_type, file_name, media_type from portal_media where id = ? and removed_at is null",
+                (rs, i) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)}, mediaId);
         if (r.isEmpty()) throw new NotFoundException("Media not found");
         return PortalPublicController.stream(r.get(0), storage);
     }
@@ -172,10 +175,20 @@ public class PortalAdminController {
                 : jdbc.update("update portal_posts set status = ?, updated_at = ? where id = ?", status, now, id);
         if (n == 0) throw new NotFoundException("Post not found");
         audit.record(action, "PORTAL_POST", id, null);
-        return posts.one(id, true);
+        PostDto saved = posts.one(id, true);
+        if ("PUBLISHED".equals(status)) announce(saved);
+        return saved;
+    }
+
+    /** Tells every member about new public content: events, announcements and live services. */
+    private void announce(PostDto p) {
+        String title = switch (p.kind()) { case "EVENT" -> "New event: " + p.title(); case "LIVE" -> "Live: " + p.title(); case "ANNOUNCEMENT" -> "Announcement: " + p.title(); default -> null; };
+        if (title == null) return;
+        notifier.toEveryone(SecurityUtils.currentUserId().orElse(null), "PORTAL_" + p.kind(), title, p.body().length() > 160 ? p.body().substring(0, 157) + "..." : p.body(), "PORTAL_POST", p.id());
     }
 
     private void check(PostForm f) {
+        if ("EVENT".equals(f.kind()) && f.eventAt() == null) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "EVENT_DATE_REQUIRED", "Choose the date and time of the event");
         if (f.ministryId() != null && jdbc.queryForObject("select count(*) from ministries where id = ?", Long.class, f.ministryId()) == 0) throw new NotFoundException("Department not found");
         if (f.activityId() != null && jdbc.queryForObject("select count(*) from activities where id = ?", Long.class, f.activityId()) == 0) throw new NotFoundException("Activity not found");
         if (blank(f.liveUrl()) != null && LiveLinks.embed(f.liveUrl()).isEmpty())

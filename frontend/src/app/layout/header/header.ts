@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timer } from 'rxjs';
+import { LiveNotifications } from '../../features/notifications/live-notifications';
 import { NotificationsApi } from '../../features/notifications/notifications.api';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -53,7 +54,12 @@ export class Header {
   readonly menuToggle = output<void>();
   protected readonly notifications = inject(NotificationsApi);
 
-  constructor() { timer(0, 60000).pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.notifications.refreshCount()); }
+  constructor() {
+    const live = inject(LiveNotifications);
+    live.start();
+    inject(DestroyRef).onDestroy(() => live.stop());
+    timer(0, 60000).pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.notifications.refreshCount());
+  }
 
   protected signOut(): void { this.auth.logout().subscribe(); }
 }

@@ -149,4 +149,32 @@ class PortalApiTest extends IntegrationTestBase {
         assertThat(LiveLinks.embed("https://vimeo.com/123456789")).contains("https://player.vimeo.com/video/123456789");
         assertThat(LiveLinks.embed("http://youtube.com/watch?v=dQw4w9WgXcQ")).isEmpty();   // https only
     }
+
+    @Test
+    void postedEventsCarryFilesAndPublishingNotifiesEveryMember() throws Exception {
+        String pastor = token(createUser("PASTOR")), member = token(createUser("MINISTRY_MEMBER"));
+        String title = "Conference-" + UUID.randomUUID();
+        // an event needs a date
+        assertThat(status(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"EVENT\",\"title\":\"" + title + "\",\"body\":\"Join us\"}"))).isEqualTo(422);
+        String when = Instant.now().plus(10, ChronoUnit.DAYS).toString();
+        String post = body(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"EVENT\",\"title\":\"" + title + "\",\"body\":\"Join us\",\"eventAt\":\"" + when + "\",\"location\":\"Main hall\"}"));
+        String id = JsonPath.read(post, "$.data.id");
+        // documents are accepted as files and downloaded as attachments; a fake PDF is refused
+        var ok = upload(pastor, id, "programme.pdf", "%PDF-1.4 test".getBytes());
+        assertThat(ok.getStatus()).isEqualTo(201);
+        assertThat((String) JsonPath.read(ok.getContentAsString(), "$.data.type")).isEqualTo("FILE");
+        assertThat(upload(pastor, id, "fake.pdf", PNG).getStatus()).isEqualTo(415);
+        String fileId = JsonPath.read(ok.getContentAsString(), "$.data.id");
+        assertThat(body(send("GET", "/api/v1/public/portal/event-posts", null, null))).doesNotContain(title);
+        int before = JsonPath.<Integer>read(body(send("GET", "/api/v1/notifications/unread-count", member, null)), "$.data.count");
+        send("POST", "/api/v1/portal/posts/" + id + "/publish", pastor, null);
+        String listed = body(send("GET", "/api/v1/public/portal/event-posts", null, null));
+        assertThat(listed).contains(title).contains("Main hall");
+        var download = mvc.perform(get("/api/v1/public/portal/media/" + fileId)).andReturn().getResponse();
+        assertThat(download.getStatus()).isEqualTo(200);
+        assertThat(download.getHeader("Content-Disposition")).startsWith("attachment");
+        // every member is told, and the notification names the event
+        assertThat(JsonPath.<Integer>read(body(send("GET", "/api/v1/notifications/unread-count", member, null)), "$.data.count")).isEqualTo(before + 1);
+        assertThat(body(send("GET", "/api/v1/notifications?unreadOnly=true&size=5", member, null))).contains("New event: " + title);
+    }
 }

@@ -67,6 +67,10 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "CONFLICT", "The record was changed or conflicts with existing data", req, List.of());
     }
 
+    /** A browser closed a live stream or navigated away: normal, nothing to answer and nothing to log as an error. */
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    void clientGone() { }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception ex, HttpServletRequest req) {
         log.error("Unhandled error on {}", req.getRequestURI(), ex);
