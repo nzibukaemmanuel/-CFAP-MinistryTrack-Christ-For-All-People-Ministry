@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '../../core/auth/auth.service';
 import { RouterLink } from '@angular/router';
 import { PageResponse } from '../../core/models/api.models';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -10,9 +11,10 @@ import { RowAction, RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
 import { PortalApi, PortalPost, PostKind, StaffEvent } from './portal.api';
 import { PortalPostDialog } from './portal-post-dialog';
+import { ReasonDialog } from './reason-dialog';
 
-type Tab = 'ANNOUNCEMENT' | 'EVENT' | 'HIGHLIGHT' | 'UPDATE,LIVE' | 'EVENTS';
-const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['EVENT', 'Posted events'], ['HIGHLIGHT', 'Highlights and stories'], ['UPDATE,LIVE', 'Updates and live'], ['EVENTS', 'Activity events']];
+type Tab = 'ANNOUNCEMENT' | 'EVENT' | 'HIGHLIGHT' | 'UPDATE,LIVE' | 'PENDING' | 'EVENTS';
+const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['EVENT', 'Posted events'], ['HIGHLIGHT', 'Highlights and stories'], ['UPDATE,LIVE', 'Updates and live'], ['PENDING', 'Awaiting review'], ['EVENTS', 'Activity events']];
 
 /** Staff page to manage what the public members portal shows. */
 @Component({
@@ -23,8 +25,8 @@ const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['EVENT', 'Pos
     <section class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div><h2 class="text-2xl font-bold">Members portal</h2>
-          <p class="text-sm text-muted">Everything published here is visible to anyone, without signing in. <a routerLink="/" target="_blank" class="underline">Open the portal</a></p></div>
-        @if (tab() !== 'EVENTS') { <button type="button" class="btn-primary" (click)="edit()">New post</button> }
+          <p class="text-sm text-muted">{{ manager ? 'Everything published here is visible to anyone, without signing in.' : 'Write a post for your department, then send it for review. The pastor decides what goes public.' }} <a routerLink="/" target="_blank" class="underline">Open the portal</a></p></div>
+        @if (tab() !== 'EVENTS' && tab() !== 'PENDING') { <button type="button" class="btn-primary" (click)="edit()">{{ manager ? 'New post' : 'New proposal' }}</button> }
       </div>
       <div role="tablist" class="flex flex-wrap gap-1 border-b border-line">
         @for (t of tabs; track t[0]) {
@@ -41,7 +43,8 @@ const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['EVENT', 'Pos
             <tbody>
               @for (p of posts()?.items; track p.id) {
                 <tr class="border-b border-line last:border-0">
-                  <td class="p-3 font-medium">{{ p.title }}@if (p.liveNow) { <span class="badge ml-2">Live now</span> }<div class="text-xs font-normal text-muted">{{ p.department ?? 'Whole church' }}</div></td>
+                  <td class="p-3 font-medium">{{ p.title }}@if (p.liveNow) { <span class="badge ml-2">Live now</span> }<div class="text-xs font-normal text-muted">{{ p.department ?? 'Whole church' }}@if (manager && p.createdBy) { · by {{ p.createdBy }} }</div>
+                    @if (p.reviewNote && p.status === 'DRAFT') { <div class="mt-1 text-xs font-normal text-danger">Returned: {{ p.reviewNote }}</div> }</td>
                   <td class="p-3">{{ kindLabel(p.kind) }}</td>
                   <td class="p-3"><span class="badge">{{ statusLabel(p.status) }}</span></td>
                   <td class="p-3">{{ p.media.length }}</td>
@@ -80,7 +83,9 @@ export class PortalAdmin {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
 
-  protected readonly tabs = TABS;
+  private readonly auth = inject(AuthService);
+  protected readonly manager = this.auth.hasPermission('PORTAL_MANAGE');
+  protected readonly tabs = TABS.filter(t => this.manager || t[0] !== 'EVENTS');
   protected readonly tab = signal<Tab>('ANNOUNCEMENT');
   protected readonly posts = signal<PageResponse<PortalPost> | null>(null);
   protected readonly events = signal<StaffEvent[]>([]);
@@ -92,16 +97,19 @@ export class PortalAdmin {
 
   protected eventPage(): StaffEvent[] { return slicePage(this.events(), this.eventPageNo()); }
   protected kindLabel(k: PostKind): string { return { EVENT: 'Event', ANNOUNCEMENT: 'Announcement', HIGHLIGHT: 'Highlight', UPDATE: 'Update', LIVE: 'Live' }[k]; }
-  protected statusLabel(s: string): string { return { DRAFT: 'Draft', PUBLISHED: 'Published', ARCHIVED: 'Archived' }[s] ?? s; }
+  protected statusLabel(s: string): string { return { DRAFT: 'Draft', PENDING: 'Awaiting review', PUBLISHED: 'Published', ARCHIVED: 'Archived' }[s] ?? s; }
   protected switchTab(t: Tab): void { this.tab.set(t); this.pageNo = 0; this.load(); }
   protected go(p: number): void { this.pageNo = p; this.load(); }
 
   protected actions(p: PortalPost): RowAction[] {
+    const locked = !this.manager && p.status !== 'DRAFT';
     return [
-      { label: 'Edit and add media', run: () => this.edit(p) },
-      { label: 'Publish', hidden: p.status === 'PUBLISHED', run: () => this.change(p, 'publish', 'Post published.') },
-      { label: 'Move back to draft', hidden: p.status !== 'PUBLISHED', run: () => this.change(p, 'unpublish', 'Post is no longer public.') },
-      { label: 'Archive', danger: true, hidden: p.status === 'ARCHIVED', run: () => this.archive(p) },
+      { label: locked ? 'View' : 'Edit and add media', run: () => this.edit(p) },
+      { label: 'Send for review', hidden: this.manager || p.status !== 'DRAFT', run: () => this.send(p) },
+      { label: 'Publish', hidden: !this.manager || p.status === 'PUBLISHED' || p.status === 'ARCHIVED', run: () => this.change(p, 'publish', 'Post published.') },
+      { label: 'Send back with a reason', hidden: !this.manager || p.status !== 'PENDING', run: () => this.sendBack(p) },
+      { label: 'Move back to draft', hidden: !this.manager || p.status !== 'PUBLISHED', run: () => this.change(p, 'unpublish', 'Post is no longer public.') },
+      { label: 'Archive', danger: true, hidden: !this.manager || p.status === 'ARCHIVED', run: () => this.archive(p) },
     ];
   }
 
@@ -120,6 +128,17 @@ export class PortalAdmin {
       .subscribe(ok => { if (ok) this.change(p, 'archive', 'Post archived.'); });
   }
 
+  private send(p: PortalPost): void {
+    this.api.submit(p.id).subscribe({ next: () => { this.toast.success('Sent to the pastor for review.'); this.load(); }, error: e => this.toast.error(errorMessage(e)) });
+  }
+
+  private sendBack(p: PortalPost): void {
+    this.dialog.open(ReasonDialog, { data: { title: 'Send back to the author', label: 'What should be changed?', confirm: 'Send back' }, width: '440px', autoFocus: 'dialog' })
+      .afterClosed().subscribe((note: string | undefined) => {
+        if (note) this.api.sendBack(p.id, note).subscribe({ next: () => { this.toast.success('Sent back to the author.'); this.load(); }, error: e => this.toast.error(errorMessage(e)) });
+      });
+  }
+
   protected toggle(e: StaffEvent): void {
     this.api.setVisibility(e.id, !e.visible).subscribe({ next: () => this.load(), error: err => this.toast.error(errorMessage(err)) });
   }
@@ -129,7 +148,7 @@ export class PortalAdmin {
     if (this.tab() === 'EVENTS') {
       this.api.staffEvents().subscribe({ next: l => this.events.set(l), error: e => this.error.set(errorMessage(e)) });
     } else {
-      this.api.posts(this.tab(), '', this.pageNo, PAGE_SIZE).subscribe({ next: p => this.posts.set(p), error: e => this.error.set(errorMessage(e)) });
+      this.api.posts(this.tab() === 'PENDING' ? '' : this.tab(), this.tab() === 'PENDING' ? 'PENDING' : '', this.pageNo, PAGE_SIZE).subscribe({ next: p => this.posts.set(p), error: e => this.error.set(errorMessage(e)) });
     }
   }
 }

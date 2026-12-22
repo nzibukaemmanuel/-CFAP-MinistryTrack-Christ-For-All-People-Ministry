@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { ToastService } from '../../core/services/toast.service';
 import { RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
+import { AuthService } from '../../core/auth/auth.service';
 import { Ministry, MinistriesApi } from '../ministries/ministries.api';
 import { PortalApi, PortalMedia, PortalPost, PostKind } from './portal.api';
 import { RecorderDialog } from './recorder-dialog';
@@ -20,13 +21,14 @@ const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIG
   template: `
     <h2 mat-dialog-title>{{ post() ? 'Edit post' : 'New post' }}</h2>
     <mat-dialog-content class="!pt-2">
+      @if (locked) { <p class="mb-3 rounded-lg bg-brand/10 p-3 text-sm">This post is waiting for review or already public, so it can only be viewed.</p> }
       <form id="post-form" [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-4">
         @if (error()) { <div role="alert" class="rounded-lg bg-danger/10 p-3 text-sm text-danger">{{ error() }}</div> }
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="field"><label for="pp-kind">Type</label>
             <select id="pp-kind" class="input" formControlName="kind">@for (k of kinds; track k[0]) { <option [value]="k[0]">{{ k[1] }}</option> }</select></div>
-          <div class="field"><label for="pp-dep">Department (optional)</label>
-            <select id="pp-dep" class="input" formControlName="ministryId"><option value="">Whole church</option>@for (m of ministries(); track m.id) { <option [value]="m.id">{{ m.name }}</option> }</select></div>
+          <div class="field"><label for="pp-dep">Department{{ manager ? ' (optional)' : '' }}</label>
+            <select id="pp-dep" class="input" formControlName="ministryId">@if (manager) { <option value="">Whole church</option> }@for (m of ministries(); track m.id) { <option [value]="m.id">{{ m.name }}</option> }</select></div>
         </div>
         <div class="field"><label for="pp-title">Title</label>
           <input id="pp-title" class="input" formControlName="title" maxlength="150" [class.invalid]="bad('title')" />
@@ -43,16 +45,18 @@ const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIG
         }
         <div class="field"><label for="pp-exp">Hide after (optional)</label>
           <input id="pp-exp" type="datetime-local" class="input" formControlName="expiresAt" /></div>
+        @if (manager) {
         <div class="field"><label for="pp-live">Live stream link (optional)</label>
           <input id="pp-live" type="url" class="input" formControlName="liveUrl" placeholder="https://www.youtube.com/watch?v=..." />
           <p class="mt-1 text-xs text-muted">YouTube, Vimeo or Facebook video links only. Start the broadcast there, then paste the link here.</p></div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" formControlName="liveNow" /> We are live right now (shows a “Live now” badge)</label>
+        }
       </form>
 
       <section class="mt-6 border-t border-line pt-4" aria-labelledby="pp-media-h">
         <h3 id="pp-media-h" class="font-semibold">Photos, videos and audio</h3>
         @if (!post()) { <p class="text-sm text-muted">Save the post first, then add media.</p> }
-        @else {
+        @else if (!locked) {
           <div class="mt-2 flex flex-wrap gap-2">
             <input #picker type="file" class="hidden" multiple accept="image/*,video/*,audio/*,.pdf,.docx,.xlsx,.pptx,.txt" (change)="upload($event)" />
             <button type="button" class="btn-ghost" [disabled]="uploading()" (click)="picker.click()">Upload files</button>
@@ -80,7 +84,9 @@ const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIG
     </mat-dialog-content>
     <mat-dialog-actions align="end" class="gap-2">
       <button type="button" class="btn-ghost" (click)="close()">{{ post() ? 'Done' : 'Cancel' }}</button>
+      @if (!locked) {
       <button type="submit" form="post-form" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : post() ? 'Save changes' : 'Save post' }}</button>
+      }
     </mat-dialog-actions>`,
 })
 export class PortalPostDialog implements OnDestroy {
@@ -90,7 +96,11 @@ export class PortalPostDialog implements OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
 
-  protected readonly kinds = KINDS;
+  private readonly auth = inject(AuthService);
+  protected readonly manager = this.auth.hasPermission('PORTAL_MANAGE');
+  /** Proposers cannot go live and cannot change a post that is waiting for review or public. */
+  protected readonly locked = !this.manager && !!this.data.post && this.data.post.status !== 'DRAFT';
+  protected readonly kinds = KINDS.filter(k => this.manager || k[0] !== 'LIVE');
   protected readonly post = signal<PortalPost | undefined>(this.data.post);
   protected readonly media = signal<PortalMedia[]>(this.data.post?.media ?? []);
   protected readonly thumbs = signal<Record<string, string>>({});
@@ -114,7 +124,8 @@ export class PortalPostDialog implements OnDestroy {
   });
 
   constructor() {
-    inject(MinistriesApi).list({ status: 'ACTIVE', page: 0, size: 100 }).subscribe({ next: p => this.ministries.set(p.items) });
+    if (this.locked) this.form.disable();
+    inject(MinistriesApi).list({ status: 'ACTIVE', page: 0, size: 100 }).subscribe({ next: p => this.ministries.set(this.manager ? p.items : p.items.filter(m => m.leader?.id === this.auth.user()?.id)) });
     this.media().forEach(m => this.loadThumb(m));
   }
 
@@ -127,6 +138,7 @@ export class PortalPostDialog implements OnDestroy {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
+    if (!this.manager && !v.ministryId) { this.error.set('Choose the department this post is for.'); return; }
     if (!v.title.trim() || !v.body.trim()) { this.error.set('Title and text cannot be blank.'); return; }
     if (v.kind === 'EVENT' && !v.eventAt) { this.form.controls.eventAt.markAsTouched(); return; }
     const body = {

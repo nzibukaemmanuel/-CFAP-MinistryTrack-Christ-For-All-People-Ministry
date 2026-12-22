@@ -16,7 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Objectives', path: '/objectives', icon: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 17a5 5 0 100-10 5 5 0 000 10zM12 13a1 1 0 100-2 1 1 0 000 2z' },
   { label: 'Calendar', path: '/calendar', icon: 'M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z' },
   { label: 'Feedback', path: '/feedback', icon: 'M7 8h10M7 12h6m-9 8l3-3h11a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z' },
-  { label: 'Members portal', path: '/portal-admin', icon: 'M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18M12 21a9 9 0 100-18 9 9 0 000 18z', permissions: ['PORTAL_MANAGE'] },
+  { label: 'Members portal', path: '/portal-admin', icon: 'M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18M12 21a9 9 0 100-18 9 9 0 000 18z', permissions: ['PORTAL_MANAGE', 'PORTAL_PROPOSE'] },
   { label: 'Users', path: '/users', icon: 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0', permissions: ['USER_MANAGE'] },
   { label: 'Settings', path: '/settings', icon: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z', permissions: ['SETTINGS_MANAGE'] },
   { label: 'Audit log', path: '/audit', icon: 'M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01', permissions: ['AUDIT_VIEW'] },

@@ -71,3 +71,54 @@ test('a member is notified live when a pastor publishes an event, and the event 
   await expect(visitor.getByText(title)).toBeVisible();
   await expect(visitor.locator('article', { hasText: title }).getByRole('link', { name: /programme\.pdf/ })).toBeVisible();
 });
+
+test('a department leader proposes a story, the pastor sends it back, then publishes it', async ({ browser }) => {
+  const s = await sharedScenario(await api());
+  const title = `E2E Proposal ${Date.now()}`;
+  const leader = await (await browser.newContext()).newPage();
+  await signIn(leader, s.leader);
+  await leader.goto('/portal-admin');
+  await expect(leader.getByRole('tab', { name: 'Activity events' })).toHaveCount(0);
+  await leader.getByRole('tab', { name: 'Highlights and stories' }).click();
+  await leader.getByRole('button', { name: 'New proposal' }).click();
+  await leader.getByLabel('Type').click();
+  await expect(leader.getByRole('option', { name: 'Event' })).toBeVisible();
+  await expect(leader.getByRole('option', { name: 'Live broadcast' })).toHaveCount(0);
+  await leader.getByRole('option', { name: 'Highlight or testimony' }).click();
+  await leader.getByLabel('Department').click();
+  await leader.getByRole('option', { name: s.ministryName }).click();
+  await leader.getByLabel('Title').fill(title);
+  await leader.getByLabel('Text', { exact: true }).fill('God healed a family during our outreach.');
+  await leader.getByRole('button', { name: 'Save post' }).click();
+  await expect(leader.getByText('Photos, videos and audio')).toBeVisible();
+  await leader.getByRole('button', { name: 'Done' }).click();
+  await leader.getByRole('button', { name: `Actions for ${title}` }).click();
+  await leader.getByRole('menuitem', { name: 'Send for review' }).click();
+  await expect(leader.getByRole('row', { name: new RegExp(title) }).getByText('Awaiting review')).toBeVisible();
+
+  const pastor = await (await browser.newContext()).newPage();
+  await signIn(pastor, s.pastor);
+  await pastor.goto('/portal-admin');
+  await pastor.getByRole('tab', { name: 'Awaiting review' }).click();
+  await pastor.getByRole('button', { name: `Actions for ${title}` }).click();
+  await pastor.getByRole('menuitem', { name: 'Send back with a reason' }).click();
+  await pastor.getByLabel('What should be changed?').fill('Please add the date of the outreach');
+  await pastor.getByRole('button', { name: 'Send back' }).click();
+
+  await leader.reload();
+  await leader.getByRole('tab', { name: 'Highlights and stories' }).click();
+  await expect(leader.getByText('Returned: Please add the date of the outreach')).toBeVisible();
+  await leader.getByRole('button', { name: `Actions for ${title}` }).click();
+  await leader.getByRole('menuitem', { name: 'Send for review' }).click();
+  await expect(leader.getByRole('row', { name: new RegExp(title) }).getByText('Awaiting review')).toBeVisible();
+
+  await pastor.reload();
+  await pastor.getByRole('tab', { name: 'Awaiting review' }).click();
+  await pastor.getByRole('button', { name: `Actions for ${title}` }).click();
+  await pastor.getByRole('menuitem', { name: 'Publish' }).click();
+  await expect(pastor.getByText(title)).toHaveCount(0); // no longer awaiting review
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto('/stories');
+  await expect(visitor.getByText(title)).toBeVisible();
+});

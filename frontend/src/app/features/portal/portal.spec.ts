@@ -86,3 +86,31 @@ describe('PortalPostCard files and events', () => {
     expect(el.textContent).toContain('Main hall');
   });
 });
+
+describe('PortalAdmin proposals', () => {
+  const labels = (perms: string[], p: Partial<PortalPost>) => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      { provide: AuthService, useValue: { hasPermission: (x: string) => perms.includes(x) } }] });
+    const f = TestBed.createComponent(PortalAdmin);
+    f.detectChanges();
+    const c = f.componentInstance as unknown as { actions(p: PortalPost): { label: string; hidden?: boolean }[]; tabs: [string, string][] };
+    return { shown: c.actions(post(p)).filter(a => !a.hidden).map(a => a.label), tabs: c.tabs.map(t => t[1]) };
+  };
+
+  it('lets a leader edit and send a draft for review, but not publish', () => {
+    const r = labels(['PORTAL_PROPOSE'], { status: 'DRAFT' });
+    expect(r.shown).toEqual(['Edit and add media', 'Send for review']);
+    expect(r.tabs).not.toContain('Activity events');
+  });
+
+  it('locks a leader out of a post that is waiting for review', () => {
+    expect(labels(['PORTAL_PROPOSE'], { status: 'PENDING' }).shown).toEqual(['View']);
+  });
+
+  it('lets a reviewer publish or send back a pending post', () => {
+    const r = labels(['PORTAL_MANAGE', 'PORTAL_PROPOSE'], { status: 'PENDING' });
+    expect(r.shown).toEqual(expect.arrayContaining(['Publish', 'Send back with a reason', 'Archive']));
+    expect(r.shown).not.toContain('Send for review');
+    expect(r.tabs).toContain('Awaiting review');
+  });
+});

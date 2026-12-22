@@ -4,11 +4,11 @@ import { Observable, map } from 'rxjs';
 import { ApiResponse, PageResponse } from '../../core/models/api.models';
 
 export type PostKind = 'ANNOUNCEMENT' | 'HIGHLIGHT' | 'UPDATE' | 'LIVE' | 'EVENT';
-export type PostStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type PostStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'ARCHIVED';
 export interface PortalMedia { id: string; type: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'FILE'; fileName: string; contentType: string; caption?: string; size: number; }
 export interface PortalPost {
   id: string; kind: PostKind; title: string; body: string; ministryId?: string; department?: string; activityId?: string; activity?: string;
-  status: PostStatus; publishedAt?: string; expiresAt?: string; liveNow: boolean; liveUrl?: string; embedUrl?: string; createdBy?: string; createdAt: string; eventAt?: string; location?: string; media: PortalMedia[];
+  status: PostStatus; publishedAt?: string; expiresAt?: string; liveNow: boolean; liveUrl?: string; embedUrl?: string; createdBy?: string; createdAt: string; eventAt?: string; location?: string; reviewNote?: string; media: PortalMedia[];
 }
 export interface PortalEvent { id: string; title: string; category: string; department: string; startAt: string; endAt: string; location?: string; audience?: string; }
 export interface PortalDepartment { id: string; name: string; description?: string; purpose?: string; leader?: string; }
@@ -44,6 +44,8 @@ export class PortalApi {
   setStatus(id: string, action: 'publish' | 'unpublish' | 'archive'): Observable<PortalPost> {
     return this.http.post<ApiResponse<PortalPost>>(`${this.staff}/posts/${id}/${action}`, {}).pipe(map(r => r.data));
   }
+  submit(id: string): Observable<PortalPost> { return this.http.post<ApiResponse<PortalPost>>(`${this.staff}/posts/${id}/submit`, {}).pipe(map(r => r.data)); }
+  sendBack(id: string, note: string): Observable<PortalPost> { return this.http.post<ApiResponse<PortalPost>>(`${this.staff}/posts/${id}/return`, { note }).pipe(map(r => r.data)); }
   addMedia(postId: string, file: File, caption?: string): Observable<PortalMedia> {
     const form = new FormData();
     form.append('file', file, file.name);

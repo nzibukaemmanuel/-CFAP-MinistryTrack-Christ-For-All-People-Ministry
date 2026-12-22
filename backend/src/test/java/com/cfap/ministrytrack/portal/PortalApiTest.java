@@ -33,7 +33,8 @@ class PortalApiTest extends IntegrationTestBase {
 
         // only portal managers (administrator, pastor) can write; everyone else is refused
         String form = "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"x\",\"body\":\"y\"}";
-        assertThat(status(send("POST", "/api/v1/portal/posts", leader, form))).isEqualTo(403);
+        // a leader may propose, but only for a department they lead (rules in the proposal test)
+        assertThat(status(send("POST", "/api/v1/portal/posts", leader, form))).isEqualTo(422);
         assertThat(status(send("POST", "/api/v1/portal/posts", member, form))).isEqualTo(403);
         assertThat(status(send("POST", "/api/v1/portal/posts", null, form))).isEqualTo(401);
         assertThat(status(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"NOPE\",\"title\":\"x\",\"body\":\"y\"}"))).isEqualTo(400);
@@ -69,14 +70,14 @@ class PortalApiTest extends IntegrationTestBase {
         Instant start = Instant.now().plus(5, ChronoUnit.DAYS);
         String approvedTitle = "Approved-" + UUID.randomUUID(), draftTitle = "Draft-" + UUID.randomUUID();
         String approved = JsonPath.read(body(send("POST", "/api/v1/activities", leader, "{\"ministryId\":\"" + mid + "\",\"categoryId\":\"" + cat + "\",\"title\":\"" + approvedTitle
-                + "\",\"location\":\"Main hall\",\"estimatedBudget\":999,\"startAt\":\"" + start + "\",\"endAt\":\"" + start.plus(2, ChronoUnit.HOURS) + "\"}")), "$.data.summary.id");
+                + "\",\"location\":\"Main hall\",\"estimatedBudget\":987654,\"startAt\":\"" + start + "\",\"endAt\":\"" + start.plus(2, ChronoUnit.HOURS) + "\"}")), "$.data.summary.id");
         send("POST", "/api/v1/activities", leader, "{\"ministryId\":\"" + mid + "\",\"categoryId\":\"" + cat + "\",\"title\":\"" + draftTitle + "\",\"startAt\":\"" + start + "\",\"endAt\":\"" + start.plus(2, ChronoUnit.HOURS) + "\"}");
         send("POST", "/api/v1/activities/" + approved + "/transitions", leader, "{\"action\":\"SUBMIT\"}");
         send("POST", "/api/v1/activities/" + approved + "/decision", pastor, "{\"decision\":\"APPROVED\"}");
 
         String events = body(send("GET", "/api/v1/public/portal/events", null, null));
         assertThat(events).contains(approvedTitle).contains("Main hall").doesNotContain(draftTitle);
-        assertThat(events).doesNotContain("999").doesNotContain("estimatedBudget"); // nothing financial or internal is public
+        assertThat(events).doesNotContain("987654").doesNotContain("estimatedBudget"); // nothing financial or internal is public
 
         assertThat(body(send("GET", "/api/v1/public/portal/departments", null, null))).contains(dept).contains("To serve");
 
@@ -104,7 +105,7 @@ class PortalApiTest extends IntegrationTestBase {
         String post = body(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"UPDATE\",\"title\":\"" + title + "\",\"body\":\"Great service\"}"));
         String id = JsonPath.read(post, "$.data.id");
 
-        assertThat(upload(leader, id, "pic.png", PNG).getStatus()).isEqualTo(403);
+        assertThat(upload(leader, id, "pic.png", PNG).getStatus()).isEqualTo(404); // not their post
         assertThat(upload(pastor, id, "run.exe", PNG).getStatus()).isEqualTo(415);            // type not allowed
         assertThat(upload(pastor, id, "fake.png", MP4).getStatus()).isEqualTo(415);           // content does not match the extension
         var photo = upload(pastor, id, "pic.png", PNG);
@@ -176,5 +177,52 @@ class PortalApiTest extends IntegrationTestBase {
         // every member is told, and the notification names the event
         assertThat(JsonPath.<Integer>read(body(send("GET", "/api/v1/notifications/unread-count", member, null)), "$.data.count")).isEqualTo(before + 1);
         assertThat(body(send("GET", "/api/v1/notifications?unreadOnly=true&size=5", member, null))).contains("New event: " + title);
+    }
+
+    @Test
+    void leadersProposeForTheirOwnDepartmentAndAReviewerDecides() throws Exception {
+        var leaderU = createUser("MINISTRY_LEADER");
+        String pastor = token(createUser("PASTOR")), leader = token(leaderU), other = token(createUser("MINISTRY_LEADER")), member = token(createUser("MINISTRY_MEMBER"));
+        String mid = JsonPath.read(send("POST", "/api/v1/ministries", pastor, "{\"name\":\"P-" + UUID.randomUUID() + "\"}").substring(4), "$.data.id");
+        send("PUT", "/api/v1/ministries/" + mid + "/leader", pastor, "{\"leaderId\":\"" + leaderU.getId() + "\"}");
+        String title = "Proposal-" + UUID.randomUUID();
+        String form = "{\"kind\":\"HIGHLIGHT\",\"title\":\"" + title + "\",\"body\":\"God did this\",\"ministryId\":\"" + mid + "\"}";
+
+        assertThat(status(send("POST", "/api/v1/portal/posts", member, form))).isEqualTo(403);
+        // only for a department you lead, never a live broadcast
+        assertThat(status(send("POST", "/api/v1/portal/posts", other, form))).isEqualTo(422);
+        assertThat(status(send("POST", "/api/v1/portal/posts", leader, form.replace("HIGHLIGHT", "LIVE")))).isEqualTo(422);
+        assertThat(status(send("POST", "/api/v1/portal/posts", leader, form.replace(",\"ministryId\":\"" + mid + "\"", "")))).isEqualTo(422);
+        String made = body(send("POST", "/api/v1/portal/posts", leader, form));
+        String id = JsonPath.read(made, "$.data.id");
+
+        // a leader cannot publish, sees only their own posts, and others cannot see or change this one
+        assertThat(status(send("POST", "/api/v1/portal/posts/" + id + "/publish", leader, null))).isEqualTo(403);
+        assertThat(status(send("GET", "/api/v1/portal/events", leader, null))).isEqualTo(403);
+        assertThat(body(send("GET", "/api/v1/portal/posts?size=100", leader, null))).contains(title);
+        assertThat(body(send("GET", "/api/v1/portal/posts?size=100", other, null))).doesNotContain(title);
+        assertThat(status(send("PUT", "/api/v1/portal/posts/" + id, other, form))).isEqualTo(404);
+
+        // submit for review: not public, the reviewer is told, and it is locked for the author
+        assertThat(upload(leader, id, "pic.png", PNG).getStatus()).isEqualTo(201);
+        int before = JsonPath.<Integer>read(body(send("GET", "/api/v1/notifications/unread-count", pastor, null)), "$.data.count");
+        assertThat((String) JsonPath.read(body(send("POST", "/api/v1/portal/posts/" + id + "/submit", leader, null)), "$.data.status")).isEqualTo("PENDING");
+        assertThat(JsonPath.<Integer>read(body(send("GET", "/api/v1/notifications/unread-count", pastor, null)), "$.data.count")).isGreaterThan(before);
+        assertThat(body(send("GET", "/api/v1/public/portal/highlights", null, null))).doesNotContain(title);
+        assertThat(status(send("PUT", "/api/v1/portal/posts/" + id, leader, form))).isEqualTo(422);
+
+        // the reviewer sends it back with a reason; the author sees it and can edit again
+        assertThat(status(send("POST", "/api/v1/portal/posts/" + id + "/return", pastor, "{\"note\":\"\"}"))).isEqualTo(400);
+        String back = body(send("POST", "/api/v1/portal/posts/" + id + "/return", pastor, "{\"note\":\"Please add the date\"}"));
+        assertThat((String) JsonPath.read(back, "$.data.status")).isEqualTo("DRAFT");
+        assertThat((String) JsonPath.read(back, "$.data.reviewNote")).isEqualTo("Please add the date");
+        assertThat(body(send("GET", "/api/v1/notifications?unreadOnly=true&size=5", leader, null))).contains("Your portal post was returned");
+        assertThat(status(send("PUT", "/api/v1/portal/posts/" + id, leader, form))).isEqualTo(200);
+
+        // resubmit, then the reviewer publishes: it goes public and the author is told
+        send("POST", "/api/v1/portal/posts/" + id + "/submit", leader, null);
+        assertThat(status(send("POST", "/api/v1/portal/posts/" + id + "/publish", pastor, null))).isEqualTo(200);
+        assertThat(body(send("GET", "/api/v1/public/portal/highlights", null, null))).contains(title);
+        assertThat(body(send("GET", "/api/v1/notifications?unreadOnly=true&size=10", leader, null))).contains("Your portal post is live");
     }
 }

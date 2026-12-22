@@ -53,3 +53,6 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 - Posted events (date, place) with photos, videos, audio and files; public events page and home show them.
 - Migration 020. Limits: live push is in memory (single backend instance); visitors who are not signed in are not pushed anything; no browser push or SMS.
 - Go-live pass (2026-12-22): backups now include uploaded files; restore rehearsed into a scratch database (counts matched); optional Caddy HTTPS profile; demo-account disable script; docs/GO_LIVE_CHECKLIST.md.
+
+## Leader-proposed portal posts (2026-12-22)
+- Migration 021: PENDING status, review note, PORTAL_PROPOSE permission for leaders. Flow: draft, send for review, publish or send back with reason; authors are notified. Leaders cannot post live broadcasts or touch other departments.

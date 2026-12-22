@@ -58,7 +58,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/audit/audit-logs').then(m => m.AuditLogs),
       },
       {
-        path: 'portal-admin', title: 'Members portal', canActivate: [permissionGuard], data: { permissions: ['PORTAL_MANAGE'] },
+        path: 'portal-admin', title: 'Members portal', canActivate: [permissionGuard], data: { permissions: ['PORTAL_MANAGE', 'PORTAL_PROPOSE'] },
         loadComponent: () => import('./features/portal/portal-admin').then(m => m.PortalAdmin),
       },
       {
