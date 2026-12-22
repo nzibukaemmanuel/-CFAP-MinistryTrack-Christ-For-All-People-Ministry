@@ -44,6 +44,6 @@ export class PortalLayout {
   protected readonly year = new Date().getFullYear();
   protected readonly links = [
     { label: 'Home', path: '/', exact: true }, { label: 'Events', path: '/events', exact: false }, { label: 'News', path: '/news', exact: false },
-    { label: 'Gallery and live', path: '/gallery', exact: false }, { label: 'Stories', path: '/stories', exact: false }, { label: 'Departments', path: '/departments', exact: false },
+    { label: 'Gallery and live', path: '/gallery', exact: false }, { label: 'Stories', path: '/stories', exact: false }, { label: 'Departments', path: '/departments', exact: false }, { label: 'Search', path: '/search', exact: false },
   ];
 }

@@ -30,6 +30,14 @@ export class PortalApi {
   eventPosts(): Observable<PortalPost[]> { return this.http.get<ApiResponse<PortalPost[]>>(`${this.pub}/event-posts`).pipe(map(r => r.data)); }
   highlights(): Observable<PortalPost[]> { return this.http.get<ApiResponse<PortalPost[]>>(`${this.pub}/highlights`).pipe(map(r => r.data)); }
   updates(): Observable<PortalPost[]> { return this.http.get<ApiResponse<PortalPost[]>>(`${this.pub}/updates`).pipe(map(r => r.data)); }
+  search(q: string, kind: string, year: number | null, page: number, size: number): Observable<PageResponse<PortalPost>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (q.trim()) params = params.set('q', q.trim());
+    if (kind) params = params.set('kind', kind);
+    if (year) params = params.set('year', year);
+    return this.http.get<ApiResponse<PageResponse<PortalPost>>>(`${this.pub}/search`, { params }).pipe(map(r => r.data));
+  }
+  searchYears(): Observable<number[]> { return this.http.get<ApiResponse<number[]>>(`${this.pub}/search/years`).pipe(map(r => r.data)); }
   departments(): Observable<PortalDepartment[]> { return this.http.get<ApiResponse<PortalDepartment[]>>(`${this.pub}/departments`).pipe(map(r => r.data)); }
 
   // staff

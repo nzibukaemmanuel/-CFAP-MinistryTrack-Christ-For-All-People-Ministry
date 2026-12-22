@@ -184,6 +184,8 @@ Permission `PORTAL_PROPOSE` (Department Leader, Pastor, System Administrator) op
 
 ## Live notifications
 `GET /api/v1/notifications/stream` (signed in) is a server-sent-events stream; each new notification for the user arrives as an `notification` event with type, title, short message and the related entity, and the client then reads the full list through the normal API. The browser reads it with fetch because EventSource cannot send the access token. Notifications are created for: submissions and decisions (as before), department members when one of their activities is approved, and every enabled user when staff publish an event, announcement or live post.
+Archive search (public): `GET /api/v1/public/portal/search?q=&kind=&year=&page=&size=` returns published posts of every type, newest first, including expired ones that have left the news page. Every word in `q` must appear in the title or text (case-insensitive; `%` and `_` are matched literally), `kind` is one of ANNOUNCEMENT, HIGHLIGHT, UPDATE, LIVE, EVENT (400 `INVALID_KIND` otherwise), `year` is 2000-2200 (400 `INVALID_YEAR`), `size` is capped at 20. `GET /search/years` lists the years that have posts. Drafts, pending, archived and unpublished posts never appear.
+
 Portal additions: post kind `EVENT` (needs `eventAt`, optional `location`), media type `FILE` (PDF, DOCX, XLSX, PPTX, TXT up to 10 MB, downloaded as attachments), and public `GET /api/v1/public/portal/event-posts`.
 
 ## Settings (`/api/v1/settings`, SETTINGS_MANAGE)

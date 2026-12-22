@@ -10,6 +10,7 @@ import com.cfap.ministrytrack.users.User;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -57,6 +58,46 @@ class PortalApiTest extends IntegrationTestBase {
         assertThat(body(send("GET", "/api/v1/public/portal/announcements", null, null))).doesNotContain(live);
         assertThat(body(send("GET", "/api/v1/portal/posts?kind=ANNOUNCEMENT&status=ARCHIVED&size=100", pastor, null))).contains(live);
         assertThat(status(send("GET", "/api/v1/portal/posts", member, null))).isEqualTo(403);
+    }
+
+    @Test
+    void theArchiveSearchFindsOldPostsByWordsTypeAndYearButNeverUnpublishedOnes() throws Exception {
+        String pastor = token(createUser("PASTOR"));
+        String tag = "zq" + Long.toHexString(System.nanoTime());
+        String old = "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"Harvest " + tag + "\",\"body\":\"Thanksgiving harvest service\",\"expiresAt\":\"" + Instant.now().minus(30, ChronoUnit.DAYS) + "\"}";
+        String tale = "{\"kind\":\"HIGHLIGHT\",\"title\":\"A testimony\",\"body\":\"God healed " + tag + " completely\"}";
+        String hidden = "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"Secret " + tag + "\",\"body\":\"draft\"}";
+        for (String form : new String[] {old, tale}) {
+            String id = JsonPath.read(body(send("POST", "/api/v1/portal/posts", pastor, form)), "$.data.id");
+            assertThat(status(send("POST", "/api/v1/portal/posts/" + id + "/publish", pastor, null))).isEqualTo(200);
+        }
+        send("POST", "/api/v1/portal/posts", pastor, hidden); // stays a draft
+
+        // an expired announcement is gone from the news page but is still in the archive
+        assertThat(body(send("GET", "/api/v1/public/portal/announcements", null, null))).doesNotContain(tag);
+        String all = body(send("GET", "/api/v1/public/portal/search?q=" + tag, null, null));
+        assertThat((Integer) JsonPath.read(all, "$.data.totalItems")).isEqualTo(2);
+        assertThat(all).contains("Harvest").contains("A testimony").doesNotContain("Secret");
+        // text in the body matches too, and every word must match
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=thanksgiving " + tag.toUpperCase(), null, null)), "$.data.totalItems")).isEqualTo(1);
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=thanksgiving healed " + tag, null, null)), "$.data.totalItems")).isEqualTo(0);
+        // type and year filters
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=" + tag + "&kind=HIGHLIGHT", null, null)), "$.data.totalItems")).isEqualTo(1);
+        int year = java.time.Year.now().getValue();
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=" + tag + "&year=" + year, null, null)), "$.data.totalItems")).isEqualTo(2);
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=" + tag + "&year=" + (year - 5), null, null)), "$.data.totalItems")).isEqualTo(0);
+        assertThat(body(send("GET", "/api/v1/public/portal/search/years", null, null))).contains(String.valueOf(year));
+        // wildcards typed by a visitor are literal, so they cannot be used to dump everything
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=%25", null, null)), "$.data.totalItems")).isEqualTo(0);
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=_", null, null)), "$.data.totalItems")).isEqualTo(0);
+        // paging and bad input
+        assertThat((List<?>) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=" + tag + "&size=1", null, null)), "$.data.items")).hasSize(1);
+        assertThat(status(send("GET", "/api/v1/public/portal/search?kind=NOPE", null, null))).isEqualTo(400);
+        assertThat(status(send("GET", "/api/v1/public/portal/search?year=1", null, null))).isEqualTo(400);
+        // unpublishing removes a post from the archive again
+        String id = JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=" + tag + "&kind=HIGHLIGHT", null, null)), "$.data.items[0].id");
+        send("POST", "/api/v1/portal/posts/" + id + "/unpublish", pastor, null);
+        assertThat((Integer) JsonPath.read(body(send("GET", "/api/v1/public/portal/search?q=" + tag, null, null)), "$.data.totalItems")).isEqualTo(1);
     }
 
     @Test

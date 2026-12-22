@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PortalPostCard } from './portal-post';
 import { PortalPost } from './portal.api';
+import { PortalSearch } from './portal-search';
 import { PortalList } from './portal-pages';
 import { PortalAdmin } from './portal-admin';
 
@@ -112,5 +113,34 @@ describe('PortalAdmin proposals', () => {
     expect(r.shown).toEqual(expect.arrayContaining(['Publish', 'Send back with a reason', 'Archive']));
     expect(r.shown).not.toContain('Send for review');
     expect(r.tabs).toContain('Awaiting review');
+  });
+});
+
+describe('PortalSearch', () => {
+  it('searches the archive as the visitor types and filters, and shows the matches', async () => {
+    vi.useFakeTimers();
+    try {
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+      const f = TestBed.createComponent(PortalSearch);
+      f.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne('/api/v1/public/portal/search/years').flush({ success: true, data: [2026, 2025], timestamp: '' });
+      const first = http.expectOne(r => r.url === '/api/v1/public/portal/search');
+      expect(first.request.params.has('q')).toBe(false);
+      first.flush({ success: true, data: { items: [post({ title: 'Old harvest' })], page: 0, size: 10, totalItems: 1, totalPages: 1 }, timestamp: '' });
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.textContent).toContain('Old harvest');
+      const box = el.querySelector('#ps-q') as HTMLInputElement;
+      box.value = 'harvest'; box.dispatchEvent(new Event('input'));
+      await vi.advanceTimersByTimeAsync(299);
+      http.expectNone(r => r.url === '/api/v1/public/portal/search');
+      await vi.advanceTimersByTimeAsync(2);
+      const typed = http.expectOne(r => r.url === '/api/v1/public/portal/search');
+      expect(typed.request.params.get('q')).toBe('harvest');
+      typed.flush({ success: true, data: { items: [], page: 0, size: 10, totalItems: 0, totalPages: 0 }, timestamp: '' });
+      f.detectChanges();
+      expect(el.textContent).toContain('Nothing matches your search.');
+    } finally { vi.useRealTimers(); }
   });
 });

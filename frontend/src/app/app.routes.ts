@@ -15,6 +15,7 @@ export const routes: Routes = [
       { path: 'news', title: 'News', data: { kind: 'news' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
       { path: 'gallery', title: 'Gallery and live', data: { kind: 'gallery' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
       { path: 'stories', title: 'Stories', data: { kind: 'stories' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
+      { path: 'search', title: 'Search and archive', loadComponent: () => import('./features/portal/portal-search').then(m => m.PortalSearch) },
       { path: 'departments', title: 'Departments', data: { kind: 'departments' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
     ],
   },

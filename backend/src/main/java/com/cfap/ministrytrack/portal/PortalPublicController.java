@@ -1,6 +1,8 @@
 package com.cfap.ministrytrack.portal;
 
 import com.cfap.ministrytrack.common.api.ApiResponse;
+import com.cfap.ministrytrack.common.api.PageResponse;
+import com.cfap.ministrytrack.common.exception.ApiException;
 import com.cfap.ministrytrack.common.exception.NotFoundException;
 import com.cfap.ministrytrack.documents.FileStorage;
 import com.cfap.ministrytrack.portal.PortalPosts.PostDto;
@@ -16,6 +18,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -84,6 +88,44 @@ public class PortalPublicController {
     public ApiResponse<List<PostDto>> updates() {
         return ApiResponse.ok(posts.find("where p.kind in ('UPDATE', 'LIVE') and p.status = 'PUBLISHED' and (p.expires_at is null or p.expires_at > ?)",
                 List.of(Timestamp.from(Instant.now())), "order by p.live_now desc, p.published_at desc limit 40", false));
+    }
+
+    private static final java.util.Set<String> KINDS = java.util.Set.of("ANNOUNCEMENT", "HIGHLIGHT", "UPDATE", "LIVE", "EVENT");
+
+    @GetMapping("/search")
+    @Operation(summary = "Search everything ever published, newest first (the archive): by words, type and year")
+    @Transactional(readOnly = true)
+    public ApiResponse<PageResponse<PostDto>> search(@RequestParam(required = false) String q, @RequestParam(required = false) String kind,
+                                                     @RequestParam(required = false) Integer year, @RequestParam(defaultValue = "0") int page,
+                                                     @RequestParam(defaultValue = "10") int size) {
+        if (kind != null && !kind.isBlank() && !KINDS.contains(kind)) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_KIND", "Unknown type");
+        if (year != null && (year < 2000 || year > 2200)) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_YEAR", "Unknown year");
+        int pageNo = Math.max(0, page), pageSize = Math.min(20, Math.max(1, size));
+        StringBuilder where = new StringBuilder("where p.status = 'PUBLISHED'");
+        List<Object> args = new java.util.ArrayList<>();
+        if (kind != null && !kind.isBlank()) { where.append(" and p.kind = ?"); args.add(kind); }
+        if (year != null) { where.append(" and extract(year from p.published_at) = ?"); args.add(year); }
+        String words = q == null ? "" : q.trim();
+        if (words.length() > 100) words = words.substring(0, 100);
+        for (String w : words.toLowerCase().split("\\s+")) {
+            if (w.isEmpty()) continue;
+            // every word must appear in the title or text; LIKE wildcards typed by a visitor are matched literally
+            String like = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            where.append(" and (lower(p.title) like ? escape '\\' or lower(p.body) like ? escape '\\')");
+            args.add(like); args.add(like);
+        }
+        Long total = jdbc.queryForObject("select count(*) from portal_posts p " + where, Long.class, args.toArray());
+        long count = total == null ? 0 : total;
+        List<PostDto> items = posts.find(where.toString(), args, "order by p.published_at desc, p.id limit " + pageSize + " offset " + ((long) pageNo * pageSize), false);
+        return ApiResponse.ok(new PageResponse<>(items, pageNo, pageSize, count, (int) Math.ceil(count / (double) pageSize)));
+    }
+
+    @GetMapping("/search/years")
+    @Operation(summary = "Years that have published posts, newest first (for the archive filter)")
+    @Transactional(readOnly = true)
+    public ApiResponse<List<Integer>> years() {
+        return ApiResponse.ok(jdbc.query("select distinct extract(year from published_at) y from portal_posts where status = 'PUBLISHED' and published_at is not null order by y desc",
+                (rs, i) -> rs.getInt(1)));
     }
 
     @GetMapping("/departments")

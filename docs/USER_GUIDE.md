@@ -62,3 +62,6 @@ On **Settings**, two switches control behaviour, not just appearance:
 - **Send email copies of notifications.** The master switch for email. Email also needs the mail server configured, and each person can still opt out on their Notifications page.
 
 Every change is recorded in the audit log.
+
+## Searching the archive (everyone)
+The **Search** link in the portal menu opens the archive. Type words from a title or text, and pick a type (news, events, stories, updates, live) and a year if you like. It finds everything that was ever published, including old announcements that have left the News page. Posts that are still drafts, waiting for review, archived or unpublished are never shown.

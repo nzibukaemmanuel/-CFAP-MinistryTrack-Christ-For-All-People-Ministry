@@ -35,6 +35,13 @@ test('the portal is public, and a pastor can publish a post with a photo that vi
 
   await visitor.goto('/news');
   await expect(visitor.getByText(title)).toBeVisible();
+
+  // the archive finds it by words, and a search that matches nothing says so
+  await visitor.getByRole('link', { name: 'Search', exact: true }).click();
+  await visitor.getByLabel('Search', { exact: true }).fill(title);
+  await expect(visitor.getByText(title)).toBeVisible();
+  await visitor.getByLabel('Search', { exact: true }).fill(`nothing-${Date.now()}-xyz`);
+  await expect(visitor.getByText('Nothing matches your search.')).toBeVisible();
 });
 
 test('a member is notified live when a pastor publishes an event, and the event shows a file for visitors', async ({ browser }) => {
