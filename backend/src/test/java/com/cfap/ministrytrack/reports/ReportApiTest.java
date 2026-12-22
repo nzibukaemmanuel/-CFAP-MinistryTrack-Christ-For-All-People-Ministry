@@ -64,6 +64,34 @@ class ReportApiTest extends IntegrationTestBase {
         return id;
     }
 
+    private int attach(String method, String path, String token, byte[] bytes, String name) throws Exception {
+        if (method.equals("GET")) return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).header("Authorization", bearer(token))).andReturn().getResponse().getStatus();
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path)
+                .file(new org.springframework.mock.web.MockMultipartFile("file", name, "application/octet-stream", bytes)).header("Authorization", bearer(token))).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void attachmentsAreAddedByTheAuthorWhileEditableAndViewableByReviewers() throws Exception {
+        Ctx c = ctx(true);
+        String id = JsonPath.read(create(c), "$.data.summary.id");
+        String base = "/api/v1/reports/" + id + "/attachments";
+        byte[] png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 1, 2, 3, 4};
+        assertThat(attach("POST", base, c.coord, png, "photo.png")).isEqualTo(201);
+        assertThat(attach("POST", base, c.coord, "x".getBytes(), "photo.exe")).isEqualTo(415);
+        assertThat(attach("POST", base, c.otherCoord, png, "p.png")).as("another coordinator cannot even see a draft").isEqualTo(404);
+        String list = send("GET", base, c.coord, null);
+        assertThat((String) JsonPath.read(list, "$.data[0].kind")).isEqualTo("PHOTO");
+        String aid = JsonPath.read(list, "$.data[0].id");
+        send("PUT", "/api/v1/reports/" + id, c.coord, FULL);
+        send("POST", "/api/v1/reports/" + id + "/submit", c.coord, null);
+        // locked once submitted; the leader can view and download but not change
+        assertThat(attach("POST", base, c.coord, png, "late.png")).isEqualTo(422);
+        assertThat(attach("GET", base + "/" + aid + "/download", c.leader, null, null)).isEqualTo(200);
+        assertThat(attach("POST", base, c.leader, png, "l.png")).isEqualTo(403);
+        assertThat(attach("GET", base + "/" + aid + "/download", c.admin, null, null)).isEqualTo(404);
+        assertThat(code(send("POST", base + "/" + aid + "/remove", c.coord, "{\"reason\":\"oops\"}"))).isEqualTo("REPORT_LOCKED");
+    }
+
     @Test
     void fullChainFromDraftThroughMinistryAndChurchReviewToApproval() throws Exception {
         Ctx c = ctx(true);
