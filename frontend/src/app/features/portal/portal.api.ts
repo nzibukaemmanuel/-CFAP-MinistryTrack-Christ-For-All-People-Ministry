@@ -3,17 +3,17 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiResponse, PageResponse } from '../../core/models/api.models';
 
-export type PostKind = 'ANNOUNCEMENT' | 'HIGHLIGHT' | 'UPDATE' | 'LIVE' | 'EVENT';
+export type PostKind = 'ANNOUNCEMENT' | 'HIGHLIGHT' | 'UPDATE' | 'LIVE' | 'EVENT' | 'SERMON';
 export type PostStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'ARCHIVED';
 export interface PortalMedia { id: string; type: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'FILE'; fileName: string; contentType: string; caption?: string; size: number; }
 export interface PortalPost {
   id: string; kind: PostKind; title: string; body: string; ministryId?: string; department?: string; activityId?: string; activity?: string;
-  status: PostStatus; publishedAt?: string; expiresAt?: string; liveNow: boolean; liveUrl?: string; embedUrl?: string; createdBy?: string; createdAt: string; eventAt?: string; location?: string; reviewNote?: string; media: PortalMedia[];
+  status: PostStatus; publishedAt?: string; expiresAt?: string; liveNow: boolean; liveUrl?: string; embedUrl?: string; createdBy?: string; createdAt: string; eventAt?: string; location?: string; reviewNote?: string; series?: string; speaker?: string; media: PortalMedia[];
 }
 export interface PortalEvent { id: string; title: string; category: string; department: string; startAt: string; endAt: string; location?: string; audience?: string; }
 export interface PortalDepartment { id: string; name: string; description?: string; purpose?: string; leader?: string; }
 export interface StaffEvent { id: string; title: string; department: string; status: string; startAt: string; endAt: string; visible: boolean; }
-export interface PostForm { kind: PostKind; title: string; body: string; ministryId?: string | null; activityId?: string | null; expiresAt?: string | null; liveUrl?: string | null; liveNow?: boolean; eventAt?: string | null; location?: string | null; }
+export interface PostForm { kind: PostKind; title: string; body: string; ministryId?: string | null; activityId?: string | null; expiresAt?: string | null; liveUrl?: string | null; liveNow?: boolean; eventAt?: string | null; location?: string | null; series?: string | null; speaker?: string | null; }
 
 /** Address of a published media file (served to anyone, with range support so videos can be seeked). */
 export const mediaUrl = (id: string): string => `/api/v1/public/portal/media/${id}`;

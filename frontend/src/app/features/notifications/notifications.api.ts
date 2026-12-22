@@ -40,6 +40,8 @@ export function notificationLink(n: AppNotification): string[] | null {
     case 'ACTIVITY': return ['/activities', n.entityId ?? ''];
     case 'REPORT': return ['/reports', n.entityId ?? ''];
     case 'BUDGET': return ['/budgets'];
+    case 'PRAYER_REQUEST': return ['/prayer'];
+    case 'USER': return n.type === 'REGISTRATION_REQUEST' ? ['/users'] : null;
     case 'MINISTRY': return n.type.startsWith('JOIN_') ? ['/membership'] : ['/ministries', n.entityId ?? ''];
     case 'PORTAL_POST':
       if (['PORTAL_PROPOSAL', 'PORTAL_RETURNED', 'PORTAL_PUBLISHED'].includes(n.type)) return ['/portal-admin'];

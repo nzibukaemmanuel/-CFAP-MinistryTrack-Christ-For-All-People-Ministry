@@ -97,6 +97,8 @@ public class DashboardService {
         if (SecurityUtils.hasAuthority("PORTAL_MANAGE")) {
             add(items, "review-posts", "Portal posts waiting for your review", count("select count(*) from portal_posts where status = 'PENDING'"), "/portal-admin");
         }
+        if (SecurityUtils.hasAuthority("PRAYER_MANAGE")) add(items, "prayer", "New prayer requests", count("select count(*) from prayer_requests where status = 'NEW'"), "/prayer");
+        if (SecurityUtils.hasAuthority("USER_MANAGE")) add(items, "registrations", "Account requests waiting for approval", count("select count(*) from users where registration_status = 'PENDING'"), "/users");
         boolean managesAll = SecurityUtils.isSystemAdmin() || SecurityUtils.hasAuthority("MINISTRY_MANAGE");
         long requests = managesAll
                 ? count("select count(*) from ministry_join_requests where status = 'PENDING'")

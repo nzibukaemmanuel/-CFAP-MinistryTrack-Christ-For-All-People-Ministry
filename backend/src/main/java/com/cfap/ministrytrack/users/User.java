@@ -30,6 +30,8 @@ public class User {
     @Column(name = "must_change_password") private boolean mustChangePassword;
     /** Read-only here: two-step sign-in is changed only through MfaService. */
     @Column(name = "mfa_enabled", insertable = false, updatable = false) private boolean mfaEnabled;
+    /** Read-only here: set by the registration approval flow (PENDING, APPROVED, DECLINED); null for ordinary accounts. */
+    @Column(name = "registration_status", insertable = false, updatable = false) private String registrationStatus;
     @Column(name = "failed_login_count") private int failedLoginCount;
     @Column(name = "locked_until") private Instant lockedUntil;
     @Column(name = "last_login_at") private Instant lastLoginAt;
@@ -85,6 +87,7 @@ public class User {
     public void setEnabled(boolean v) { this.enabled = v; }
     public boolean isMustChangePassword() { return mustChangePassword; }
     public boolean isMfaEnabled() { return mfaEnabled; }
+    public String getRegistrationStatus() { return registrationStatus; }
     public void setMustChangePassword(boolean v) { this.mustChangePassword = v; }
     public Instant getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(Instant v) { this.lockedUntil = v; }

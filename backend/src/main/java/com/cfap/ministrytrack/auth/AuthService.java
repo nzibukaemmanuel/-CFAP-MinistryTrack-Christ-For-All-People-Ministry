@@ -70,6 +70,10 @@ public class AuthService {
             if (user.isLocked()) audit.record(user.getId(), email, "ACCOUNT_LOCKED", "User", user.getId(), "Too many failed sign-ins");
             throw invalidCredentials();
         }
+        if (!user.isEnabled() && "PENDING".equals(user.getRegistrationStatus())) {
+            history.save(new LoginHistory(user.getId(), email, false, "REGISTRATION_PENDING", ip, ua));
+            throw new ApiException(HttpStatus.FORBIDDEN, "REGISTRATION_PENDING", "Your account request is waiting for approval. You will be able to sign in once an administrator approves it.");
+        }
         if (!user.isEnabled()) {
             history.save(new LoginHistory(user.getId(), email, false, "ACCOUNT_DISABLED", ip, ua));
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED", "This account has been deactivated. Contact an administrator.");

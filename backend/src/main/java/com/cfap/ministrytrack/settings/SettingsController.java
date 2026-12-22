@@ -30,11 +30,13 @@ public class SettingsController {
                                @NotBlank @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Use a colour like #1D3461") String primaryColor,
                                @NotBlank @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Use a colour like #B8892F") String accentColor,
                                @NotBlank @Pattern(regexp = "^[A-Za-z]{3}$", message = "Use a 3-letter currency code such as RWF") String currency,
-                               Boolean emailNotifications, Boolean defaultRequiresApproval, Boolean mfaRequired) { }
+                               Boolean emailNotifications, Boolean defaultRequiresApproval, Boolean mfaRequired,
+                               @Size(max = 200) String address, @Size(max = 300) String serviceTimes, @Size(max = 300) String mapUrl, @Size(max = 40) String phone) { }
 
     /** What the administrator sees: branding plus the two operating switches. */
     public record AdminSettings(String appName, String churchName, String churchAbbreviation, String primaryColor, String accentColor, String currency,
-                                boolean emailNotifications, boolean defaultRequiresApproval, boolean mfaRequired) { }
+                                boolean emailNotifications, boolean defaultRequiresApproval, boolean mfaRequired,
+                                String address, String serviceTimes, String mapUrl, String phone) { }
 
     private final JdbcTemplate jdbc;
     private final SettingsService settings;
@@ -55,7 +57,13 @@ public class SettingsController {
         BrandingResponse b = settings.branding();
         return new AdminSettings(b.appName(), b.churchName(), b.churchAbbreviation(), b.primaryColor(), b.accentColor(), b.currency(),
                 settings.flag("notifications.email_enabled", false), settings.flag("approval.default_requires_church_approval", true),
-                settings.flag("security.mfa_required", false));
+                settings.flag("security.mfa_required", false),
+                text("church.address"), text("church.service_times"), text("church.map_url"), text("church.phone"));
+    }
+
+    private String text(String key) {
+        java.util.List<String> v = jdbc.query("select setting_value from system_settings where setting_key = ?", (rs, i) -> rs.getString(1), key);
+        return v.isEmpty() || v.get(0) == null ? "" : v.get(0);
     }
 
     @PutMapping
@@ -77,6 +85,12 @@ public class SettingsController {
             }
             put("security.mfa_required", f.mfaRequired().toString(), changed);
         }
+        if (f.mapUrl() != null && !f.mapUrl().isBlank() && !f.mapUrl().trim().toLowerCase().startsWith("https://"))
+            throw new com.cfap.ministrytrack.common.exception.ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, "MAP_LINK_NOT_ALLOWED", "The map link must start with https://");
+        if (f.address() != null) put("church.address", f.address().trim(), changed);
+        if (f.serviceTimes() != null) put("church.service_times", f.serviceTimes().trim(), changed);
+        if (f.mapUrl() != null) put("church.map_url", f.mapUrl().trim(), changed);
+        if (f.phone() != null) put("church.phone", f.phone().trim(), changed);
         if (f.defaultRequiresApproval() != null) put("approval.default_requires_church_approval", f.defaultRequiresApproval().toString(), changed);
         if (!changed.isEmpty()) audit.record("SETTINGS_UPDATED", "SYSTEM_SETTING", "branding", changed.toString());
         return ApiResponse.ok(view());

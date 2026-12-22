@@ -90,7 +90,7 @@ public class PortalPublicController {
                 List.of(Timestamp.from(Instant.now())), "order by p.live_now desc, p.published_at desc limit 40", false));
     }
 
-    private static final java.util.Set<String> KINDS = java.util.Set.of("ANNOUNCEMENT", "HIGHLIGHT", "UPDATE", "LIVE", "EVENT");
+    private static final java.util.Set<String> KINDS = java.util.Set.of("ANNOUNCEMENT", "HIGHLIGHT", "UPDATE", "LIVE", "EVENT", "SERMON");
 
     @GetMapping("/search")
     @Operation(summary = "Search everything ever published, newest first (the archive): by words, type and year")
@@ -126,6 +126,58 @@ public class PortalPublicController {
     public ApiResponse<List<Integer>> years() {
         return ApiResponse.ok(jdbc.query("select distinct extract(year from published_at) y from portal_posts where status = 'PUBLISHED' and published_at is not null order by y desc",
                 (rs, i) -> rs.getInt(1)));
+    }
+
+
+    public record Facets(List<String> series, List<String> speakers, List<Integer> years) { }
+    public record Visit(String address, String serviceTimes, String mapUrl, String phone) { }
+
+    @GetMapping("/sermons")
+    @Operation(summary = "The sermon archive: published sermons by series, speaker, year or words")
+    @Transactional(readOnly = true)
+    public ApiResponse<PageResponse<PostDto>> sermons(@RequestParam(required = false) String series, @RequestParam(required = false) String speaker,
+                                                      @RequestParam(required = false) Integer year, @RequestParam(required = false) String q,
+                                                      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        int pageNo = Math.max(0, page), pageSize = Math.min(20, Math.max(1, size));
+        StringBuilder where = new StringBuilder("where p.kind = 'SERMON' and p.status = 'PUBLISHED'");
+        List<Object> args = new java.util.ArrayList<>();
+        if (series != null && !series.isBlank()) { where.append(" and p.series = ?"); args.add(series.trim()); }
+        if (speaker != null && !speaker.isBlank()) { where.append(" and p.speaker = ?"); args.add(speaker.trim()); }
+        if (year != null) { where.append(" and extract(year from p.published_at) = ?"); args.add(year); }
+        String words = q == null ? "" : q.trim();
+        if (words.length() > 100) words = words.substring(0, 100);
+        for (String w : words.toLowerCase().split("\\s+")) {
+            if (w.isEmpty()) continue;
+            String like = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            where.append(" and (lower(p.title) like ? escape '\\' or lower(p.body) like ? escape '\\')");
+            args.add(like); args.add(like);
+        }
+        Long total = jdbc.queryForObject("select count(*) from portal_posts p " + where, Long.class, args.toArray());
+        long count = total == null ? 0 : total;
+        List<PostDto> items = posts.find(where.toString(), args, "order by p.published_at desc, p.id limit " + pageSize + " offset " + ((long) pageNo * pageSize), false);
+        return ApiResponse.ok(new PageResponse<>(items, pageNo, pageSize, count, (int) Math.ceil(count / (double) pageSize)));
+    }
+
+    @GetMapping("/sermons/facets")
+    @Operation(summary = "Series, speakers and years that have published sermons (for the archive filters)")
+    @Transactional(readOnly = true)
+    public ApiResponse<Facets> sermonFacets() {
+        String base = "from portal_posts where kind = 'SERMON' and status = 'PUBLISHED'";
+        return ApiResponse.ok(new Facets(
+                jdbc.query("select distinct series " + base + " and series is not null order by series", (rs, i) -> rs.getString(1)),
+                jdbc.query("select distinct speaker " + base + " and speaker is not null order by speaker", (rs, i) -> rs.getString(1)),
+                jdbc.query("select distinct extract(year from published_at) y " + base + " and published_at is not null order by y desc", (rs, i) -> rs.getInt(1))));
+    }
+
+    @GetMapping("/visit")
+    @Operation(summary = "Where and when to find the church (set by the administrator on the Settings page)")
+    @Transactional(readOnly = true)
+    public ApiResponse<Visit> visit() {
+        java.util.Map<String, String> v = new java.util.HashMap<>();
+        jdbc.query("select setting_key, setting_value from system_settings where setting_key in ('church.address','church.service_times','church.map_url','church.phone')",
+                rs -> { v.put(rs.getString(1), rs.getString(2)); });
+        java.util.function.Function<String, String> get = k -> v.get(k) == null || v.get(k).isBlank() ? null : v.get(k);
+        return ApiResponse.ok(new Visit(get.apply("church.address"), get.apply("church.service_times"), get.apply("church.map_url"), get.apply("church.phone")));
     }
 
     @GetMapping("/departments")

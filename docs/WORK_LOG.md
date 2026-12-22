@@ -66,3 +66,8 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 - 2026-12-22: Portal search and archive (public /search page, GET /api/v1/public/portal/search); CI fixed (mvnw executable bit); approval and email settings now change behaviour.
 - 2026-12-22: Two-step sign-in (authenticator app, recovery codes, admin reset, optional require-for-everyone).
 - 2026-12-22: Dashboard: needs-your-attention panel, account security and portal figures, month-on-month comparisons, department activity, clearer layout.
+
+## Members portal engagement (2026-12-22)
+Built: event sign-up ("I'm coming") with 30-day contact purge, prayer requests (staff page, dashboard item, notification without the text), member registration with administrator approval, sermon archive (series and speaker), a better home page (live first, ticking countdown, Visit us block from Settings), and a shared quick-check/honeypot/rate-limit guard for the public forms. Migration `024-member-engagement.sql`. Verified: 130 backend tests, 130 frontend tests, 21 Playwright tests against the rebuilt Docker stack, migration applied on PostgreSQL.
+Not built on purpose: visitor email or browser push (no mail server yet), online giving (needs a payment provider), comments and reactions.
+Next: the staff-portal list (scheduled backups, pastoral care, reminders, bulk import and messaging, mobile attendance, audit export).

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { PortalPost, mediaUrl } from './portal.api';
+import { PortalSignup } from './portal-signup';
 
 /** Embeds are only ever built by the server from accepted services; the page double-checks the host before trusting the address. */
 const EMBED_HOSTS = [/^https:\/\/www\.youtube-nocookie\.com\/embed\//, /^https:\/\/player\.vimeo\.com\/video\//, /^https:\/\/www\.facebook\.com\/plugins\/video\.php\?/];
@@ -9,7 +10,7 @@ const EMBED_HOSTS = [/^https:\/\/www\.youtube-nocookie\.com\/embed\//, /^https:\
 /** One post on the public portal: text, live broadcast, photos, videos and audio. */
 @Component({
   selector: 'app-portal-post',
-  imports: [DatePipe],
+  imports: [DatePipe, PortalSignup],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card overflow-hidden">
@@ -26,7 +27,9 @@ const EMBED_HOSTS = [/^https:\/\/www\.youtube-nocookie\.com\/embed\//, /^https:\
         </div>
         <h3 class="text-lg font-semibold">{{ post().title }}</h3>
         @if (post().eventAt) { <p class="text-sm font-medium">{{ post().eventAt | date: 'EEEE d MMMM, h:mm a' }}@if (post().location) { · {{ post().location }} }</p> }
+        @if (post().series || post().speaker) { <p class="text-sm text-muted">@if (post().series) { Series: {{ post().series }} } @if (post().speaker) { · {{ post().speaker }} }</p> }
         <p class="whitespace-pre-line text-sm leading-relaxed">{{ post().body }}</p>
+        @if (canSignUp()) { <app-portal-signup target="event-posts" [eventId]="post().id" /> }
         @if (post().activity) { <p class="text-xs text-muted">About: {{ post().activity }}</p> }
       </div>
       @if (images().length > 0) {
@@ -61,6 +64,8 @@ export class PortalPostCard {
   readonly post = input.required<PortalPost>();
   private readonly sanitizer = inject(DomSanitizer);
 
+  /** Visitors can say they are coming to an event that has not happened yet. */
+  protected readonly canSignUp = computed(() => this.post().kind === 'EVENT' && this.post().status === 'PUBLISHED' && !!this.post().eventAt && new Date(this.post().eventAt!).getTime() > Date.now() - 6 * 3600_000);
   protected readonly images = computed(() => this.post().media.filter(m => m.type === 'IMAGE'));
   protected readonly videos = computed(() => this.post().media.filter(m => m.type === 'VIDEO'));
   protected readonly files = computed(() => this.post().media.filter(m => m.type === 'FILE'));

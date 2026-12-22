@@ -11,7 +11,7 @@ import { RecorderDialog } from './recorder-dialog';
 
 export interface PostDialogData { post?: PortalPost; kind?: PostKind; }
 
-const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIGHT', 'Highlight or testimony'], ['UPDATE', 'Activity update'], ['LIVE', 'Live broadcast'], ['EVENT', 'Event']];
+const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIGHT', 'Highlight or testimony'], ['UPDATE', 'Activity update'], ['LIVE', 'Live broadcast'], ['EVENT', 'Event'], ['SERMON', 'Sermon']];
 
 /** Write a portal post, attach photos, videos and audio (uploaded or recorded in the browser) and set an optional live link. */
 @Component({
@@ -41,6 +41,12 @@ const KINDS: [PostKind, string][] = [['ANNOUNCEMENT', 'Announcement'], ['HIGHLIG
             <div class="field"><label for="pp-when">Date and time</label><input id="pp-when" type="datetime-local" class="input" formControlName="eventAt" [class.invalid]="bad('eventAt')" />
               @if (bad('eventAt')) { <p class="field-error">Choose when the event happens.</p> }</div>
             <div class="field"><label for="pp-loc">Place</label><input id="pp-loc" class="input" formControlName="location" maxlength="200" /></div>
+          </div>
+        }
+        @if (form.controls.kind.value === 'SERMON') {
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="field"><label for="pp-series">Series (optional)</label><input id="pp-series" class="input" formControlName="series" maxlength="120" /></div>
+            <div class="field"><label for="pp-speaker">Speaker (optional)</label><input id="pp-speaker" class="input" formControlName="speaker" maxlength="120" /></div>
           </div>
         }
         <div class="field"><label for="pp-exp">Hide after (optional)</label>
@@ -121,6 +127,8 @@ export class PortalPostDialog implements OnDestroy {
     liveNow: [this.data.post?.liveNow ?? false],
     eventAt: [toLocal(this.data.post?.eventAt)],
     location: [this.data.post?.location ?? ''],
+    series: [this.data.post?.series ?? ''],
+    speaker: [this.data.post?.speaker ?? ''],
   });
 
   constructor() {
@@ -145,6 +153,7 @@ export class PortalPostDialog implements OnDestroy {
       kind: v.kind, title: v.title.trim(), body: v.body.trim(), ministryId: v.ministryId || null,
       expiresAt: v.expiresAt ? new Date(v.expiresAt).toISOString() : null, liveUrl: v.liveUrl.trim() || null, liveNow: v.liveNow,
       eventAt: v.kind === 'EVENT' && v.eventAt ? new Date(v.eventAt).toISOString() : null, location: v.kind === 'EVENT' ? v.location.trim() || null : null,
+      series: v.kind === 'SERMON' ? v.series.trim() || null : null, speaker: v.kind === 'SERMON' ? v.speaker.trim() || null : null,
     };
     this.saving.set(true); this.error.set(null);
     const p = this.post();

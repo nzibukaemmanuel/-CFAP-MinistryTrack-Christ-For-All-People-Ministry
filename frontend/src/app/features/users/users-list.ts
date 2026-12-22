@@ -14,6 +14,7 @@ import { RowAction, RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
 import { TempPasswordDialog, UserFormDialog } from './user-dialogs';
 import { UsersApi } from './users.api';
+import { EngagementApi, Registration } from '../portal/engagement.api';
 
 @Component({
   selector: 'app-users-list',
@@ -28,6 +29,21 @@ import { UsersApi } from './users.api';
         </div>
         <button type="button" class="btn-primary" (click)="create()">New user</button>
       </div>
+
+      @if (requests().length > 0) {
+        <section class="card space-y-2 border-accent p-4" aria-labelledby="reg-h">
+          <h3 id="reg-h" class="font-semibold">Account requests waiting for approval ({{ requests().length }})</h3>
+          <ul class="divide-y divide-line text-sm">
+            @for (r of requests(); track r.userId) {
+              <li class="flex flex-wrap items-center gap-3 py-2">
+                <span class="min-w-0 flex-1"><span class="font-medium">{{ r.name }}</span> <span class="text-muted">{{ r.email }}@if (r.phone) { · {{ r.phone }} } · asked {{ r.requestedAt | date: 'mediumDate' }}</span></span>
+                <button type="button" class="btn-primary" (click)="decide(r, 'APPROVE')">Approve</button>
+                <button type="button" class="btn-ghost" (click)="decide(r, 'DECLINE')">Decline</button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
 
       <div class="card flex flex-wrap items-end gap-3 p-3">
         <div class="field min-w-56 flex-1">
@@ -105,6 +121,8 @@ export class UsersList {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   private pageIndex = 0;
+  private readonly engagement = inject(EngagementApi);
+  protected readonly requests = signal<Registration[]>([]);
 
   constructor() {
     this.api.roles().subscribe({ next: r => this.roles.set(r), error: () => this.roles.set([]) });
@@ -114,6 +132,16 @@ export class UsersList {
       c.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.pageIndex = 0; this.load(); });
     }
     this.load();
+    this.loadRequests();
+  }
+
+  private loadRequests(): void { this.engagement.registrations().subscribe({ next: r => this.requests.set(r), error: () => this.requests.set([]) }); }
+
+  protected decide(r: Registration, decision: 'APPROVE' | 'DECLINE'): void {
+    this.engagement.decide(r.userId, decision).subscribe({
+      next: () => { this.toast.success(decision === 'APPROVE' ? `${r.name} can now sign in.` : 'Request declined.'); this.loadRequests(); this.load(); },
+      error: e => this.toast.error(errorMessage(e)),
+    });
   }
 
   protected roleName(code: string): string { return this.roles().find(r => r.code === code)?.name ?? code; }

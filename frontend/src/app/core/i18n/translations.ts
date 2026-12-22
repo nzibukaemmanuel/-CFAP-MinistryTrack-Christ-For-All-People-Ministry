@@ -14,6 +14,24 @@ export const LANGUAGES: { code: LangCode; name: string }[] = [
 const INDEX: Record<Exclude<LangCode, 'en'>, number> = { rw: 0, fr: 1, sw: 2, lg: 3 };
 
 const T: Record<string, [string, string, string, string]> = {
+  // engagement
+  'I\'m coming': ['Ndaje', 'Je viens', 'Nakuja', 'Njija'],
+  'Sermons': ['Ibyigisho', 'Prédications', 'Mahubiri', 'Okubuulira'],
+  'Prayer requests': ['Ibyifuzo by\'isengesho', 'Demandes de prière', 'Maombi ya sala', 'Okusaba okusabirwa'],
+  'Create an account': ['Fungura konti', 'Créer un compte', 'Fungua akaunti', 'Tondawo akawunti'],
+  'Visit us': ['Tuvugane tubonane', 'Rendez-nous visite', 'Tutembelee', 'Tukyalire'],
+  'Address': ['Aderesi', 'Adresse', 'Anwani', 'Endagiriro'],
+  'Service times': ['Amasaha y\'amateraniro', 'Horaires des cultes', 'Saa za ibada', 'Ebiseera by\'okusinza'],
+  'Open the map': ['Fungura ikarita', 'Ouvrir la carte', 'Fungua ramani', 'Zibula maapu'],
+  'Next event': ['Igikorwa gikurikira', 'Prochain événement', 'Tukio lijalo', 'Ekibaddewo ekiddako'],
+  'Send request': ['Ohereza icyifuzo', 'Envoyer la demande', 'Tuma ombi', 'Weereza okusaba'],
+  'Your prayer request': ['Icyifuzo cyawe cy\'isengesho', 'Votre demande de prière', 'Ombi lako la sala', 'Okusaba kwo okusabirwa'],
+  'Request account': ['Saba konti', 'Demander un compte', 'Omba akaunti', 'Saba akawunti'],
+  'Series': ['Urukurikirane', 'Série', 'Mfululizo', 'Olukalala'],
+  'Speaker': ['Umwigisha', 'Orateur', 'Mzungumzaji', 'Omubuulizi'],
+  'Any series': ['Uruhererekane urwo ari rwo rwose', 'Toutes les séries', 'Mfululizo wowote', 'Olukalala olwonna'],
+  'Any speaker': ['Umwigisha uwo ari we wese', 'Tous les orateurs', 'Mzungumzaji yeyote', 'Omubuulizi yenna'],
+  'Who is coming': ['Abazaza', 'Qui vient', 'Nani anakuja', 'Abajja'],
   // members portal
   'Members portal': ['Urubuga rw\'abanyamuryango', 'Portail des membres', 'Tovuti ya waumini', 'Omukutu gw\'abammemba'],
   'Staff sign in': ['Kwinjira kw\'abakozi', 'Connexion du personnel', 'Ingia (wafanyakazi)', 'Abakozi okuyingira'],

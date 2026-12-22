@@ -9,7 +9,7 @@ import { PortalPostCard } from './portal-post';
 
 const KINDS: { value: string; label: string }[] = [
   { value: '', label: 'Everything' }, { value: 'ANNOUNCEMENT', label: 'News' }, { value: 'EVENT', label: 'Events' },
-  { value: 'HIGHLIGHT', label: 'Stories' }, { value: 'UPDATE', label: 'Updates' }, { value: 'LIVE', label: 'Live' },
+  { value: 'HIGHLIGHT', label: 'Stories' }, { value: 'UPDATE', label: 'Updates' }, { value: 'LIVE', label: 'Live' }, { value: 'SERMON', label: 'Sermons' },
 ];
 
 /** The archive: search every published post, old ones included, by words, type and year. */

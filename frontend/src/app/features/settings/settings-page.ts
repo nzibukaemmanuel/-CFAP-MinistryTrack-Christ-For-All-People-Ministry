@@ -6,7 +6,7 @@ import { BrandingService } from '../../core/services/branding.service';
 import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
 
-interface Switches { defaultRequiresApproval: boolean; emailNotifications: boolean; mfaRequired: boolean }
+interface Switches { defaultRequiresApproval: boolean; emailNotifications: boolean; mfaRequired: boolean; address: string; serviceTimes: string; mapUrl: string; phone: string }
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Church name, product name, brand colours and currency (System Administrator). Changes apply to the whole system and the public portal. */
@@ -40,6 +40,16 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
             @if (bad('currency')) { <p class="field-error">3 letters, e.g. RWF.</p> }</div>
         </div>
         <fieldset class="space-y-3 border-t border-line pt-4">
+          <legend class="text-sm font-semibold">Visit us (shown on the public portal home page)</legend>
+          <div class="field"><label for="s-addr">Address</label><input id="s-addr" class="input" formControlName="address" maxlength="200" /></div>
+          <div class="field"><label for="s-times">Service times</label><textarea id="s-times" class="input min-h-16" formControlName="serviceTimes" maxlength="300" placeholder="Sunday 9:00 and 11:00"></textarea></div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="field"><label for="s-map">Map link</label><input id="s-map" type="url" class="input" formControlName="mapUrl" maxlength="300" placeholder="https://maps.google.com/..." [class.invalid]="bad('mapUrl')" />
+              @if (bad('mapUrl')) { <p class="field-error">The link must start with https://</p> }</div>
+            <div class="field"><label for="s-phone">Phone</label><input id="s-phone" class="input" formControlName="phone" maxlength="40" /></div>
+          </div>
+        </fieldset>
+        <fieldset class="space-y-3 border-t border-line pt-4">
           <legend class="text-sm font-semibold">How the system operates</legend>
           <label class="flex items-start gap-3 text-sm"><input type="checkbox" class="mt-1" formControlName="defaultRequiresApproval" />
             <span><span class="font-medium">New activities need approval</span><br /><span class="text-muted">When on, a submitted activity waits for the pastor or administrator. When off, it is approved as soon as the leader submits it. Activities already created keep the rule they were created under.</span></span></label>
@@ -68,6 +78,8 @@ export class SettingsPage {
     defaultRequiresApproval: [true],
     emailNotifications: [false],
     mfaRequired: [false],
+    address: [''], serviceTimes: [''], phone: [''],
+    mapUrl: ['', [Validators.pattern(/^(https:\/\/\S+)?$/i)]],
   });
 
   constructor() {

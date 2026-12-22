@@ -4,7 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { Pager, slicePage } from '../../shared/components/pager';
+import { EngagementApi, Visit } from './engagement.api';
 import { PortalDepartment, PortalEvent, PortalPost, PortalApi } from './portal.api';
+import { PortalSignup } from './portal-signup';
 import { PortalPostCard } from './portal-post';
 
 /** Home: what is live now, then the latest news, events, photos and stories. */
@@ -13,19 +15,24 @@ import { PortalPostCard } from './portal-post';
   imports: [DatePipe, RouterLink, PortalPostCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (live().length > 0) {
+      <section aria-labelledby="live-h" class="space-y-3">
+        <h2 id="live-h" class="text-xl font-bold">Live now</h2>
+        <div class="grid gap-4 lg:grid-cols-2">@for (p of live(); track p.id) { <app-portal-post [post]="p" /> }</div>
+      </section>
+    }
     <section class="rounded-2xl bg-brand p-6 text-white sm:p-10">
       <h2 class="text-2xl font-bold sm:text-3xl">Welcome</h2>
       <p class="mt-2 max-w-2xl text-white/85">News, upcoming events, photos, videos and live services from our church family.</p>
+      @if (next(); as n) {
+        <p class="mt-5 text-sm uppercase tracking-wide text-white/70">Next event</p>
+        <p class="text-lg font-semibold">{{ n.title }}</p>
+        <p class="text-white/85" aria-live="off">{{ countdown() }}</p>
+      }
     </section>
 
     @if (loading()) { <div class="skeleton h-40 w-full"></div> }
     @else {
-      @if (live().length > 0) {
-        <section aria-labelledby="live-h" class="space-y-3">
-          <h2 id="live-h" class="text-xl font-bold">Live now</h2>
-          <div class="grid gap-4 lg:grid-cols-2">@for (p of live(); track p.id) { <app-portal-post [post]="p" /> }</div>
-        </section>
-      }
 
       <div class="grid gap-6 lg:grid-cols-3">
         <section aria-labelledby="news-h" class="space-y-3 lg:col-span-2">
@@ -48,6 +55,18 @@ import { PortalPostCard } from './portal-post';
           </ul>
         </section>
       </div>
+
+      @if (hasVisit()) {
+        <section aria-labelledby="visit-h" class="card space-y-2 p-5">
+          <h2 id="visit-h" class="text-xl font-bold">Visit us</h2>
+          <dl class="grid gap-3 sm:grid-cols-3 text-sm">
+            @if (visit().address) { <div><dt class="font-semibold">Address</dt><dd class="whitespace-pre-line">{{ visit().address }}</dd>
+              @if (visit().mapUrl) { <dd><a [href]="visit().mapUrl" target="_blank" rel="noopener noreferrer" class="underline">Open the map</a></dd> }</div> }
+            @if (visit().serviceTimes) { <div><dt class="font-semibold">Service times</dt><dd class="whitespace-pre-line">{{ visit().serviceTimes }}</dd></div> }
+            @if (visit().phone) { <div><dt class="font-semibold">Phone</dt><dd><a [href]="'tel:' + visit().phone" class="underline">{{ visit().phone }}</a></dd></div> }
+          </dl>
+        </section>
+      }
 
       @if (gallery().length > 0) {
         <section aria-labelledby="gal-h" class="space-y-3">
@@ -72,9 +91,28 @@ export class PortalHome {
   protected readonly events = signal<PortalEvent[]>([]);
   protected readonly eventPosts = signal<PortalPost[]>([]);
   protected readonly live = computed(() => this.updates().filter(p => p.liveNow));
+  protected readonly visit = signal<Visit>({});
+  protected readonly hasVisit = computed(() => !!(this.visit().address || this.visit().serviceTimes || this.visit().phone));
+  private readonly now = signal(Date.now());
+  /** The soonest event that has not started, from staff-posted events and approved activities. */
+  protected readonly next = computed(() => {
+    const t = this.now();
+    const all = [...this.eventPosts().filter(p => p.eventAt).map(p => ({ title: p.title, at: new Date(p.eventAt!).getTime() })), ...this.events().map(e => ({ title: e.title, at: new Date(e.startAt).getTime() }))]
+      .filter(e => e.at > t).sort((a, b) => a.at - b.at);
+    return all[0] ?? null;
+  });
+  protected readonly countdown = computed(() => {
+    const n = this.next();
+    if (!n) return '';
+    const s = Math.max(0, Math.floor((n.at - this.now()) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    return `Starts in ${d > 0 ? d + (d === 1 ? ' day ' : ' days ') : ''}${h} h ${m} min ${s % 60} s`;
+  });
   protected readonly gallery = computed(() => this.updates().filter(p => !p.liveNow));
 
   constructor() {
+    const tick = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+    inject(EngagementApi).visit().pipe(catchError(() => of({} as Visit)), takeUntilDestroyed()).subscribe(v => this.visit.set(v));
     forkJoin({
       news: this.api.announcements().pipe(catchError(() => of([]))),
       stories: this.api.highlights().pipe(catchError(() => of([]))),
@@ -90,7 +128,7 @@ export class PortalHome {
 /** One list page for the portal: events, news, gallery, stories or departments, 10 per page. */
 @Component({
   selector: 'app-portal-list',
-  imports: [DatePipe, PortalPostCard, Pager],
+  imports: [DatePipe, PortalPostCard, Pager, PortalSignup],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="space-y-4">
@@ -108,7 +146,8 @@ export class PortalHome {
                   <div><h3 class="font-semibold">{{ e.title }}</h3>
                     <p class="text-sm text-muted">{{ e.startAt | date: 'EEEE, h:mm a' }} – {{ e.endAt | date: 'h:mm a' }}</p>
                     @if (e.location) { <p class="text-sm">{{ e.location }}</p> }
-                    <p class="text-xs text-muted">{{ e.department }} · {{ e.category }}@if (e.audience) { · {{ e.audience }} }</p></div>
+                    <p class="text-xs text-muted">{{ e.department }} · {{ e.category }}@if (e.audience) { · {{ e.audience }} }</p>
+                    <div class="mt-2"><app-portal-signup target="events" [eventId]="e.id" /></div></div>
                 </li>
               } @empty { <li class="text-muted">No upcoming events.</li> }
             </ul>

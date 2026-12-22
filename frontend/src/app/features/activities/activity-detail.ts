@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { SignupsDialog } from '../portal/signups-dialog';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -40,6 +41,7 @@ import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, Tex
               <p class="text-sm text-muted"><a [routerLink]="['/ministries', d.summary.ministryId]" class="underline">{{ d.summary.ministryName }}</a> · {{ d.summary.categoryName }}</p>
             </div>
             <div class="flex flex-wrap gap-2" role="group" aria-label="Activity actions">
+              @if ((d.can.edit || d.can.decide || d.can.start) && ['APPROVED', 'IN_PROGRESS', 'DELAYED', 'COMPLETED'].includes(d.summary.status)) { <button type="button" class="btn-ghost" (click)="whoIsComing(d)">Who is coming</button> }
               @if (d.can.edit) { <button type="button" class="btn-ghost" (click)="edit(d)">Edit</button> }
               @if (d.can.submit) { <button type="button" class="btn-primary" (click)="submit(d)">Submit for approval</button> }
               @if (d.can.decide) {
@@ -175,6 +177,9 @@ export class ActivityDetailPage {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  protected whoIsComing(d: { summary: { id: string; title: string } }): void {
+    this.dialog.open(SignupsDialog, { data: { title: d.summary.title, activityId: d.summary.id }, width: '640px', maxHeight: '90vh', autoFocus: 'dialog' });
+  }
   protected readonly a = signal<ActivityDetail | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);

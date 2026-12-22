@@ -211,3 +211,17 @@ Signed-in person (`/api/v1/auth/mfa`): `GET` (status: enabled, requiredByPolicy,
 
 ## Dashboard additions
 `GET /api/v1/dashboard` also returns, each only when the caller may act on it (otherwise the field is absent): `attention` (list of `{key, label, count, link}`, only items above zero; for everyone, at least unread notifications), `trends` (`activitiesCompleted` and `attendance` as `{current, previous}` for this month and last, church and department scope), `departments` (`{id, name, activitiesLast90Days, lastActivityAt}`, church scope or the departments you lead), `portal` (PORTAL_MANAGE: `publishedLast30Days, upcomingEvents, liveNow, awaitingReview`) and `security` (USER_MANAGE: `activeAccounts, twoStepAccounts, twoStepRequired, failedSignIns7Days, lockedAccounts, demoAccountsActive, neverSignedIn`; counts only).
+
+## Members portal engagement (public forms)
+All public forms need a **quick check**: `GET /api/v1/public/challenge` returns `{question, token}` ("What is 4 + 5?"). Send `challengeToken`, `challengeAnswer` and an empty `website` field with the form. A token works once and expires after 15 minutes. At most 6 submissions per form per address per 10 minutes (429 `RATE_LIMITED`). A wrong answer or a filled `website` is 400 `CHALLENGE_FAILED`.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/public/portal/events/{id}/signup` and `/event-posts/{id}/signup` | "I'm coming": `name`, `contact` (email or phone), `guests` 1–10, `consent`. The same contact signing up again updates the sign-up. 404 for a past or hidden event. Returns `{people, guests}`. |
+| `GET /api/v1/public/portal/signup-counts` | Map of event id → number of sign-ups (numbers only). |
+| `POST /api/v1/public/portal/prayer` | `request`, optional `name` and `contact`, `consent`. |
+| `POST /api/v1/public/register` | Asks for a member account (`firstName`, `lastName`, `email`, `phone?`, `password`, `consent`). Always 202 `{received:true}`, whether or not the email exists. |
+| `GET /api/v1/public/portal/sermons?series=&speaker=&year=&q=&page=` and `/sermons/facets` | The sermon archive and its filters. |
+| `GET /api/v1/public/portal/visit` | Address, service times, map link and phone set on the Settings page. |
+
+Staff endpoints: `GET /api/v1/portal/signups?activityId=|postId=` (portal managers, activity approvers, the department leader, or the post's author; 404 otherwise); `GET /api/v1/prayer?status=` and `PUT /api/v1/prayer/{id}` (permission `PRAYER_MANAGE`; status `NEW|PRAYING|FOLLOWED_UP|CLOSED`, closing clears the contact); `GET /api/v1/registrations` and `POST /api/v1/registrations/{id}/decision` (`APPROVE|DECLINE`, permission `USER_MANAGE`). Signing in with a pending account returns 403 `REGISTRATION_PENDING`. Posts accept kind `SERMON` with `series` and `speaker`. `PUT /api/v1/settings` accepts `address`, `serviceTimes`, `mapUrl` (https only, else 422 `MAP_LINK_NOT_ALLOWED`) and `phone`.

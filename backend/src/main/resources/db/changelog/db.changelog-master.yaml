@@ -22,3 +22,4 @@ databaseChangeLog:
   - include: { file: changes/021-portal-proposals.sql, relativeToChangelogFile: true }
   - include: { file: changes/022-join-requests.sql, relativeToChangelogFile: true }
   - include: { file: changes/023-two-step-sign-in.sql, relativeToChangelogFile: true }
+  - include: { file: changes/024-member-engagement.sql, relativeToChangelogFile: true }

@@ -75,3 +75,15 @@ The System Administrator can require it for everyone under **Settings**. Turn it
 The first thing on the page is **Needs your attention**: one list of everything waiting for you (approvals, reports, budgets, portal posts to review, people asking to join your departments, unread notifications), each with a count and a link straight to the work. When it is empty you are all caught up.
 
 Below it, each figure is compared with last month where that makes sense (activities completed, attendance), and the finance card shows how much of the approved budget is spent. Church leadership and department leaders also see **Most active departments** and **Gone quiet** (no activity in 90 days). Portal managers see **Members portal** figures (posts published, upcoming events, live now, posts to review). Administrators see **Account security**: how many accounts use two-step sign-in, failed sign-ins in the last 7 days, locked accounts, demo accounts that are still active, and accounts that have never signed in. These show counts only, never names. Everyone sees only what their role allows.
+
+## Event sign-up, prayer requests and registration (visitors and members)
+- **I'm coming.** On an event, press *I'm coming*, give your name, an email or phone number and how many people, answer the quick sum, tick the box and send. Sending again with the same contact updates your sign-up. Your name and contact are deleted 30 days after the event.
+- **Prayer requests.** Open *Prayer requests* on the portal. Name and contact are optional. Only the prayer team reads it.
+- **Create an account.** Open *Create an account*. An administrator approves it; until then signing in says your request is waiting.
+- **Sermons.** Browse by series, speaker or year. A pastor posts a sermon from *Members portal → Sermons* and can add a series and speaker.
+- **Visit us.** The administrator fills address, service times, map link and phone under *Settings → Visit us*. Until then the block is not shown.
+
+### For staff
+- *Prayer requests* (pastor and administrator): mark a request as being prayed for, followed up, or closed. Closing removes the contact details.
+- *Users*: account requests appear at the top with Approve and Decline.
+- *Members portal → Posted events → Who is coming* and the same button on an activity page show names, contacts and the head-count.

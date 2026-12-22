@@ -12,9 +12,10 @@ import { errorMessage } from '../../shared/util/errors';
 import { PortalApi, PortalPost, PostKind, StaffEvent } from './portal.api';
 import { PortalPostDialog } from './portal-post-dialog';
 import { ReasonDialog } from './reason-dialog';
+import { SignupsDialog } from './signups-dialog';
 
-type Tab = 'ANNOUNCEMENT' | 'EVENT' | 'HIGHLIGHT' | 'UPDATE,LIVE' | 'PENDING' | 'EVENTS';
-const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['EVENT', 'Posted events'], ['HIGHLIGHT', 'Highlights and stories'], ['UPDATE,LIVE', 'Updates and live'], ['PENDING', 'Awaiting review'], ['EVENTS', 'Activity events']];
+type Tab = 'ANNOUNCEMENT' | 'EVENT' | 'SERMON' | 'HIGHLIGHT' | 'UPDATE,LIVE' | 'PENDING' | 'EVENTS';
+const TABS: [Tab, string][] = [['ANNOUNCEMENT', 'Announcements'], ['EVENT', 'Posted events'], ['SERMON', 'Sermons'], ['HIGHLIGHT', 'Highlights and stories'], ['UPDATE,LIVE', 'Updates and live'], ['PENDING', 'Awaiting review'], ['EVENTS', 'Activity events']];
 
 /** Staff page to manage what the public members portal shows. */
 @Component({
@@ -96,7 +97,7 @@ export class PortalAdmin {
   constructor() { this.load(); }
 
   protected eventPage(): StaffEvent[] { return slicePage(this.events(), this.eventPageNo()); }
-  protected kindLabel(k: PostKind): string { return { EVENT: 'Event', ANNOUNCEMENT: 'Announcement', HIGHLIGHT: 'Highlight', UPDATE: 'Update', LIVE: 'Live' }[k]; }
+  protected kindLabel(k: PostKind): string { return { EVENT: 'Event', ANNOUNCEMENT: 'Announcement', HIGHLIGHT: 'Highlight', UPDATE: 'Update', LIVE: 'Live', SERMON: 'Sermon' }[k]; }
   protected statusLabel(s: string): string { return { DRAFT: 'Draft', PENDING: 'Awaiting review', PUBLISHED: 'Published', ARCHIVED: 'Archived' }[s] ?? s; }
   protected switchTab(t: Tab): void { this.tab.set(t); this.pageNo = 0; this.load(); }
   protected go(p: number): void { this.pageNo = p; this.load(); }
@@ -104,6 +105,7 @@ export class PortalAdmin {
   protected actions(p: PortalPost): RowAction[] {
     const locked = !this.manager && p.status !== 'DRAFT';
     return [
+      { label: 'Who is coming', hidden: p.kind !== 'EVENT' || p.status !== 'PUBLISHED', run: () => this.dialog.open(SignupsDialog, { data: { title: p.title, postId: p.id }, width: '640px', maxHeight: '90vh', autoFocus: 'dialog' }) },
       { label: locked ? 'View' : 'Edit and add media', run: () => this.edit(p) },
       { label: 'Send for review', hidden: this.manager || p.status !== 'DRAFT', run: () => this.send(p) },
       { label: 'Publish', hidden: !this.manager || p.status === 'PUBLISHED' || p.status === 'ARCHIVED', run: () => this.change(p, 'publish', 'Post published.') },
@@ -114,7 +116,7 @@ export class PortalAdmin {
   }
 
   protected edit(post?: PortalPost): void {
-    const kind = this.tab() === 'EVENT' ? 'EVENT' : this.tab() === 'HIGHLIGHT' ? 'HIGHLIGHT' : this.tab() === 'UPDATE,LIVE' ? 'UPDATE' : 'ANNOUNCEMENT';
+    const kind = this.tab() === 'EVENT' ? 'EVENT' : this.tab() === 'SERMON' ? 'SERMON' : this.tab() === 'HIGHLIGHT' ? 'HIGHLIGHT' : this.tab() === 'UPDATE,LIVE' ? 'UPDATE' : 'ANNOUNCEMENT';
     this.dialog.open(PortalPostDialog, { data: { post, kind }, width: '640px', maxHeight: '90vh', autoFocus: 'dialog' })
       .afterClosed().subscribe(changed => { if (changed) this.load(); });
   }

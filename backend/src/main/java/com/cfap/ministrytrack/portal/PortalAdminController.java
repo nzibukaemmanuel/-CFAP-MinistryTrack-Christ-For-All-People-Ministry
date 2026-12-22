@@ -39,9 +39,10 @@ import org.springframework.web.multipart.MultipartFile;
 @PreAuthorize("hasAnyAuthority('PORTAL_MANAGE', 'PORTAL_PROPOSE')")
 @Tag(name = "Members portal (staff)")
 public class PortalAdminController {
-    public record PostForm(@NotNull @Pattern(regexp = "ANNOUNCEMENT|HIGHLIGHT|UPDATE|LIVE|EVENT") String kind, @NotBlank @Size(max = 150) String title,
+    public record PostForm(@NotNull @Pattern(regexp = "ANNOUNCEMENT|HIGHLIGHT|UPDATE|LIVE|EVENT|SERMON") String kind, @NotBlank @Size(max = 150) String title,
                            @NotBlank @Size(max = 4000) String body, UUID ministryId, UUID activityId, Instant expiresAt,
-                           @Size(max = 500) String liveUrl, Boolean liveNow, Instant eventAt, @Size(max = 200) String location) { }
+                           @Size(max = 500) String liveUrl, Boolean liveNow, Instant eventAt, @Size(max = 200) String location,
+                           @Size(max = 120) String series, @Size(max = 120) String speaker) { }
     public record EventRow(UUID id, String title, String department, String status, Instant startAt, Instant endAt, boolean visible) { }
     public record Visibility(@NotNull Boolean visible) { }
 
@@ -80,10 +81,10 @@ public class PortalAdminController {
         check(f);
         proposerRules(f);
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into portal_posts (id, kind, title, body, ministry_id, activity_id, expires_at, live_url, live_now, created_by, event_at, location) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+        jdbc.update("insert into portal_posts (id, kind, title, body, ministry_id, activity_id, expires_at, live_url, live_now, created_by, event_at, location, series, speaker) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 id, f.kind(), f.title().trim(), f.body().trim(), f.ministryId(), f.activityId(), f.expiresAt() == null ? null : Timestamp.from(f.expiresAt()),
                 blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), SecurityUtils.currentUserId().orElseThrow(),
-                f.eventAt() == null ? null : Timestamp.from(f.eventAt()), blank(f.location()));
+                f.eventAt() == null ? null : Timestamp.from(f.eventAt()), blank(f.location()), blank(f.series()), blank(f.speaker()));
         audit.record("PORTAL_POST_CREATED", "PORTAL_POST", id, f.kind());
         return ApiResponse.ok(posts.one(id, true));
     }
@@ -94,10 +95,10 @@ public class PortalAdminController {
         check(f);
         editable(id);
         proposerRules(f);
-        int n = jdbc.update("update portal_posts set kind = ?, title = ?, body = ?, ministry_id = ?, activity_id = ?, expires_at = ?, live_url = ?, live_now = ?, updated_at = ?, event_at = ?, location = ? where id = ?",
+        int n = jdbc.update("update portal_posts set kind = ?, title = ?, body = ?, ministry_id = ?, activity_id = ?, expires_at = ?, live_url = ?, live_now = ?, updated_at = ?, event_at = ?, location = ?, series = ?, speaker = ? where id = ?",
                 f.kind(), f.title().trim(), f.body().trim(), f.ministryId(), f.activityId(), f.expiresAt() == null ? null : Timestamp.from(f.expiresAt()),
                 blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), Timestamp.from(Instant.now()),
-                f.eventAt() == null ? null : Timestamp.from(f.eventAt()), blank(f.location()), id);
+                f.eventAt() == null ? null : Timestamp.from(f.eventAt()), blank(f.location()), blank(f.series()), blank(f.speaker()), id);
         if (n == 0) throw new NotFoundException("Post not found");
         audit.record("PORTAL_POST_UPDATED", "PORTAL_POST", id, null);
         return ApiResponse.ok(posts.one(id, true));

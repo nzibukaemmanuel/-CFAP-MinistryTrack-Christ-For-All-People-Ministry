@@ -42,6 +42,7 @@ import { PasswordToggle } from '../../shared/components/password-toggle';
       </div>
       <button type="submit" class="btn-primary w-full" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
       <p class="text-center text-sm"><a routerLink="/forgot-password" class="text-brand underline dark:text-white">Forgot your password?</a></p>
+      <p class="text-center text-sm text-muted">New member? <a routerLink="/register" class="text-brand underline dark:text-white">Create an account</a></p>
     </form>
     }`,
 })

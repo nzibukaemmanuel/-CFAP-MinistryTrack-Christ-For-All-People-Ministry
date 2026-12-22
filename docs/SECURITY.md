@@ -67,3 +67,10 @@ blocked, leaving pages unstyled. Both assets are now external files.
 - **Required for everyone.** Settings > "Require two-step sign-in for everyone". While it is on, a person without it can sign in but every endpoint except setup, change-password, me and logout answers `403 MFA_SETUP_REQUIRED`. The switch refuses to turn on until the administrator has enrolled, so they cannot lock themselves out.
 - **Audit.** `MFA_ENABLED`, `MFA_DISABLED`, `MFA_RECOVERY_CODES_REGENERATED`, `MFA_RESET`, plus failed codes in the sign-in history (`BAD_MFA_CODE`).
 - **Not covered.** Hardware keys (WebAuthn) and SMS codes are not offered. Password reset by email does not bypass the second step.
+
+## Public forms (sign-up, prayer, registration)
+- Every public form needs a signed, single-use sum (HMAC with a key derived from `JWT_SECRET`, 15-minute life), an empty hidden field, and passes a per-address limit (6 per 10 minutes). In-memory and single-instance, like the sign-in limiter. This stops casual bots; it is not a CAPTCHA, so a determined attacker with a script that reads the sum can still submit slowly.
+- Event sign-ups keep a name and one contact with the time of consent; both are blanked 30 days after the event (nightly job), the head-count stays. Only people who look after the event can read them.
+- Prayer requests are readable only with `PRAYER_MANAGE`. Notifications never contain the request text. Closing a request deletes the contact. Every status change is audited.
+- Registration always answers "received" so the form cannot reveal who has an account. The new account is disabled until a `USER_MANAGE` holder approves it, holds only the Ministry Member role, and a pending account that signs in is told so (after a correct password only).
+- The map link on the home page must be `https://`; it opens with `noopener noreferrer`.

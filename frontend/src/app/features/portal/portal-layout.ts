@@ -25,7 +25,7 @@ import { Logo } from '../../shared/components/logo/logo';
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
           </button>
           @if (auth.isAuthenticated()) { <a routerLink="/overview" class="btn-primary">Staff area</a> }
-          @else { <a routerLink="/login" class="btn-primary">Staff sign in</a> }
+          @else { <a routerLink="/register" class="btn-ghost">Create an account</a><a routerLink="/login" class="btn-primary">Staff sign in</a> }
         </div>
         <nav aria-label="Portal" class="-mb-1 flex w-full flex-wrap gap-1 text-sm">
           @for (l of links; track l.path) {
@@ -44,6 +44,6 @@ export class PortalLayout {
   protected readonly year = new Date().getFullYear();
   protected readonly links = [
     { label: 'Home', path: '/', exact: true }, { label: 'Events', path: '/events', exact: false }, { label: 'News', path: '/news', exact: false },
-    { label: 'Gallery and live', path: '/gallery', exact: false }, { label: 'Stories', path: '/stories', exact: false }, { label: 'Departments', path: '/departments', exact: false }, { label: 'Search', path: '/search', exact: false },
+    { label: 'Gallery and live', path: '/gallery', exact: false }, { label: 'Stories', path: '/stories', exact: false }, { label: 'Sermons', path: '/sermons', exact: false }, { label: 'Prayer requests', path: '/pray', exact: false }, { label: 'Departments', path: '/departments', exact: false }, { label: 'Search', path: '/search', exact: false },
   ];
 }
