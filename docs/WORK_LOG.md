@@ -39,4 +39,4 @@ Everything below is committed locally in small commits under the project owner's
 - Pushed to GitHub (c1ee91f..2647393) after you said "next". The first attempts failed with a connection reset; a retry later succeeded.
 
 ## Verification at the end of this session
-Backend 93 tests, frontend 92 tests, Playwright 10 tests (against the rebuilt Docker stack).
+Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, after the admin-full-access, departments, scanning, feedback and language changes).
