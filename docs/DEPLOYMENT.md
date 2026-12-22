@@ -31,7 +31,7 @@ In-browser recording (camera and microphone) only works over https or on localho
 
 ## Backups and restore
 - `./backups/backup.sh` writes `backups/ministrytrack-<UTC timestamp>.sql.gz` (database) and `backups/ministrytrack-files-<UTC timestamp>.tar.gz` (uploaded documents and portal media), and prunes files older than `KEEP_DAYS` (30). Both are needed for a full restore.
-  Schedule it: `0 2 * * * cd /opt/ministrytrack && ./backups/backup.sh`. Copy the files off the host (they contain personal and financial data: encrypt them and restrict access).
+  Schedule it with `./ops/install-backup-schedule.sh` (nightly 02:00 cron entry, output in `backups/backup.log`; `BACKUP_TIME="30 3"` changes the time). `./ops/check-backup.sh` exits 1 if the newest database or files backup is missing, empty or older than 26 hours: run it from your monitoring. Copy the files off the host (they contain personal and financial data: encrypt them and restrict access).
 - `./backups/restore.sh <dump> [files-archive]` drops and recreates the database after typing `RESTORE`, and unpacks the files archive.
   Rehearse with `RESTORE_DB=restore_check ./backups/restore.sh <dump>`: it loads into a throw-away database and never touches live data. This rehearsal was run on 2026-12-22 and all compared tables matched.
 

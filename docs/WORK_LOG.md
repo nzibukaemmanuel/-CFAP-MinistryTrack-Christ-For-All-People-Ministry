@@ -71,3 +71,6 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 Built: event sign-up ("I'm coming") with 30-day contact purge, prayer requests (staff page, dashboard item, notification without the text), member registration with administrator approval, sermon archive (series and speaker), a better home page (live first, ticking countdown, Visit us block from Settings), and a shared quick-check/honeypot/rate-limit guard for the public forms. Migration `024-member-engagement.sql`. Verified: 130 backend tests, 130 frontend tests, 21 Playwright tests against the rebuilt Docker stack, migration applied on PostgreSQL.
 Not built on purpose: visitor email or browser push (no mail server yet), online giving (needs a payment provider), comments and reactions.
 Next: the staff-portal list (scheduled backups, pastoral care, reminders, bulk import and messaging, mobile attendance, audit export).
+
+## Scheduled backups (2026-12-22)
+`ops/install-backup-schedule.sh` installs the nightly cron job and `ops/check-backup.sh` reports a missing or stale backup. Tested the check here (fresh passes, stale fails). The cron install itself needs the Linux server: it was not run on this Windows machine. Copying backups off the host is still manual.
