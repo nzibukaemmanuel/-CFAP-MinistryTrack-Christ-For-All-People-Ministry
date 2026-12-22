@@ -1,4 +1,4 @@
 {
-  "/api": { "target": "http://localhost:18080", "secure": false, "changeOrigin": true },
+  "/api": { "target": "http://localhost:18080", "secure": false, "changeOrigin": true, "headers": { "Origin": "http://localhost:18081" } },
   "/actuator": { "target": "http://localhost:18080", "secure": false, "changeOrigin": true }
 }
