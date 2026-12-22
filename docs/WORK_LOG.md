@@ -56,3 +56,6 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 
 ## Leader-proposed portal posts (2026-12-22)
 - Migration 021: PENDING status, review note, PORTAL_PROPOSE permission for leaders. Flow: draft, send for review, publish or send back with reason; authors are notified. Leaders cannot post live broadcasts or touch other departments.
+
+## Membership self-service (2026-12-22)
+- Migration 022 and /membership page: browse departments, request to join, withdraw; leaders approve or decline with a reason; notifications both ways. Not done yet: RSVP to events, a member profile of their own attendance.

@@ -65,6 +65,7 @@ export const routes: Routes = [
         path: 'settings', title: 'Settings', canActivate: [permissionGuard], data: { permissions: ['SETTINGS_MANAGE'] },
         loadComponent: () => import('./features/settings/settings-page').then(m => m.SettingsPage),
       },
+      { path: 'membership', title: 'Join a department', loadComponent: () => import('./features/membership/membership-page').then(m => m.MembershipPage) },
       { path: 'forbidden', title: 'Access denied', loadComponent: () => import('./features/auth/forbidden').then(m => m.Forbidden) },
     ],
   },

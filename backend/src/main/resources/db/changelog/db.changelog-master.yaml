@@ -20,3 +20,4 @@ databaseChangeLog:
   - include: { file: changes/019-members-portal.sql, relativeToChangelogFile: true }
   - include: { file: changes/020-portal-events-and-files.sql, relativeToChangelogFile: true }
   - include: { file: changes/021-portal-proposals.sql, relativeToChangelogFile: true }
+  - include: { file: changes/022-join-requests.sql, relativeToChangelogFile: true }

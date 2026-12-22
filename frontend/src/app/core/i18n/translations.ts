@@ -28,6 +28,12 @@ const T: Record<string, [string, string, string, string]> = {
   'Archive': ['Bika', 'Archiver', 'Hifadhi', 'Tereka'],
   'Upload files': ['Ohereza dosiye', 'Téléverser des fichiers', 'Pakia faili', 'Teekayo fayiro'],
   'Record video or audio': ['Fata amashusho cyangwa amajwi', 'Enregistrer vidéo ou audio', 'Rekodi video au sauti', 'Kwata vidiyo oba amaloboozi'],
+  'Join a department': ['Kwinjira mu ishami', 'Rejoindre un département', 'Jiunge na idara', 'Okwegatta ku kitongole'],
+  'Request to join': ['Saba kwinjira', 'Demander à rejoindre', 'Omba kujiunga', 'Saba okwegatta'],
+  'You are a member': ['Uri umunyamuryango', 'Vous êtes membre', 'Wewe ni mwanachama', 'Oli memba'],
+  'My requests': ['Ibyo nasabye', 'Mes demandes', 'Maombi yangu', 'Okusaba kwange'],
+  'Send for review': ['Ohereza kugira ngo isuzumwe', 'Envoyer pour relecture', 'Tuma ili ikaguliwe', 'Weereza okwekebejja'],
+  'Awaiting review': ['Itegereje isuzuma', 'En attente de relecture', 'Inasubiri ukaguzi', 'Eteekereza okwekebejjebwa'],
   // navigation and shell
   'Overview': ['Incamake', 'Vue d\'ensemble', 'Muhtasari', 'Ebimu ku byonna'],
   'Departments': ['Amashami', 'Départements', 'Idara', 'Ebitongole'],

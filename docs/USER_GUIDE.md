@@ -35,6 +35,9 @@ The portal at the site's front page is open to everyone without signing in. Staf
 ## Live notifications and posting events
 Signed-in people see new notifications appear instantly (a message and the bell count) without refreshing: when an activity of their department is approved, and when staff publish an event, announcement or live service. Pastors and the System Administrator post events under **Members portal > Posted events**: give the title, date and place, save, then attach photos, videos, audio or files (PDF, Word, Excel, PowerPoint, text) and press Publish. Visitors to the public portal see the event with its pictures and downloadable files. Visitors who are not signed in are not pushed notifications; they see the portal when they open it.
 
+## Joining a department (everyone)
+Open **Join a department**, choose a department and press **Request to join** (a short message is optional). The leader is notified and answers; you are notified of the answer. You can withdraw a waiting request under **My requests**. Department leaders (and administrators) see **Requests waiting for you** on the same page and can approve, or decline with a reason.
+
 ## Proposing portal posts (Department Leader)
 Under **Members portal** you can write a highlight, news item, event or activity update for the department you lead and attach photos, videos and files. Press **Send for review**: the pastor is notified and decides. If it is sent back, the reason shows under the title; change it and send again. When it is published you are told. You cannot go live or change a post that is waiting for review.
 
