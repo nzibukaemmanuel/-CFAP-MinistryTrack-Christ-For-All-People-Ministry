@@ -121,7 +121,7 @@ import { ActivityFormDialog, AssignDialog, LinkObjectivesDialog, TaskDialog, Tex
           </div>
         </div>
 
-        <app-activity-documents [activityId]="d.summary.id" [canUpload]="d.can.edit || d.can.updateProgress" />
+        <app-activity-documents [basePath]="'/api/v1/activities/' + d.summary.id + '/documents'" [canUpload]="d.can.edit || d.can.updateProgress" />
         @if (canSeeFinance) { <app-activity-finance [activityId]="d.summary.id" /> }
         @if (d.summary.status !== 'DRAFT' && d.summary.status !== 'SUBMITTED') { <app-activity-attendance [activityId]="d.summary.id" [ministryId]="d.summary.ministryId" /> <app-activity-engagement [activityId]="d.summary.id" /> }
         <div class="grid gap-5 lg:grid-cols-2">

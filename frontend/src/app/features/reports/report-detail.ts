@@ -8,10 +8,11 @@ import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
 import { TextPromptData, TextPromptDialog, TextPromptResult } from '../activities/activity-dialogs';
 import { REPORT_STATUS_CLASS, REPORT_STATUS_LABEL, ReportDetail, ReportForm, ReportsApi, ReviewDecision } from './reports.api';
+import { ActivityDocumentsPanel } from '../documents/activity-documents';
 
 @Component({
   selector: 'app-report-detail',
-  imports: [DatePipe, CurrencyPipe, RouterLink, ReactiveFormsModule],
+  imports: [DatePipe, CurrencyPipe, RouterLink, ReactiveFormsModule, ActivityDocumentsPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-4xl space-y-5">
@@ -87,6 +88,7 @@ import { REPORT_STATUS_CLASS, REPORT_STATUS_LABEL, ReportDetail, ReportForm, Rep
                 <span class="ml-2">{{ v.reviewer.name }} · {{ v.at | date: 'medium' }}</span>@if (v.comments) { <p class="mt-1 text-muted">{{ v.comments }}</p> }</li>
             } @empty { <li class="p-4 text-muted">Not reviewed yet.</li> }
           </ul></div>
+        <app-activity-documents [basePath]="'/api/v1/reports/' + d.summary.id + '/attachments'" heading="Photos and attachments" [withKind]="false" [canUpload]="d.can.edit" />
       }
     </section>`,
 })

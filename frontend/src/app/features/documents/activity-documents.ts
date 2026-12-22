@@ -12,15 +12,17 @@ import { ActivityDocument, DocumentsApi } from './documents.api';
   template: `
     <div class="card">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4">
-        <h3 class="font-semibold">Documents</h3>
+        <h3 class="font-semibold">{{ heading() }}</h3>
         @if (canUpload()) {
           <div class="flex flex-wrap items-center gap-2">
-            <label class="sr-only" for="doc-kind">Document kind</label>
-            <select id="doc-kind" class="input w-auto" #kind><option value="SUPPORTING">Supporting</option><option value="EVIDENCE">Evidence</option></select>
+            @if (withKind()) {
+              <label class="sr-only" for="doc-kind">Document kind</label>
+              <select id="doc-kind" class="input w-auto" #kind><option value="SUPPORTING">Supporting</option><option value="EVIDENCE">Evidence</option></select>
+            }
             <label class="btn-primary cursor-pointer" [class.opacity-60]="busy()">
               {{ busy() ? 'Uploading...' : 'Upload file' }}
               <input type="file" class="sr-only" aria-label="Upload a document" [disabled]="busy()"
-                     accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx,.txt" (change)="pick($event, kind.value)" />
+                     accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx,.txt" (change)="pick($event, withKind() ? kindValue() : null)" />
             </label>
           </div>
         }
@@ -32,7 +34,7 @@ import { ActivityDocument, DocumentsApi } from './documents.api';
           <li class="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
             <div>
               <button type="button" class="font-medium text-brand underline" (click)="download(d)">{{ d.fileName }}</button>
-              <span class="ml-2 rounded bg-brand/10 px-1.5 py-0.5 text-xs">{{ d.kind === 'EVIDENCE' ? 'Evidence' : 'Supporting' }}</span>
+              <span class="ml-2 rounded bg-brand/10 px-1.5 py-0.5 text-xs">{{ label(d.kind) }}</span>
               <p class="text-xs text-muted">{{ size(d.sizeBytes) }} · {{ d.uploadedBy }} · {{ d.uploadedAt | date: 'mediumDate' }}</p>
             </div>
             @if (d.canRemove) {
@@ -51,7 +53,10 @@ import { ActivityDocument, DocumentsApi } from './documents.api';
     </div>`,
 })
 export class ActivityDocumentsPanel {
-  readonly activityId = input.required<string>();
+  /** API path of the collection, e.g. /api/v1/activities/{id}/documents or /api/v1/reports/{id}/attachments. */
+  readonly basePath = input.required<string>();
+  readonly heading = input('Documents');
+  readonly withKind = input(true);
   readonly canUpload = input(false);
   private readonly api = inject(DocumentsApi);
   private readonly toast = inject(ToastService);
@@ -63,30 +68,33 @@ export class ActivityDocumentsPanel {
   constructor() { effect(() => this.load()); }
 
   private load(): void {
-    this.api.list(this.activityId()).subscribe({ next: d => { this.docs.set(d); this.error.set(null); }, error: e => this.error.set(errorMessage(e)) });
+    this.api.list(this.basePath()).subscribe({ next: d => { this.docs.set(d); this.error.set(null); }, error: e => this.error.set(errorMessage(e)) });
   }
 
   protected size(b: number): string { return b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`; }
 
-  protected pick(ev: Event, kind: string): void {
+  protected kindValue(): string { return (document.getElementById('doc-kind') as HTMLSelectElement | null)?.value ?? 'SUPPORTING'; }
+  protected label(k: string): string { return ({ EVIDENCE: 'Evidence', SUPPORTING: 'Supporting', PHOTO: 'Photo', FILE: 'File' } as Record<string, string>)[k] ?? k; }
+
+  protected pick(ev: Event, kind: string | null): void {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) { this.error.set('Files can be at most 10 MB.'); input.value = ''; return; }
     this.busy.set(true); this.error.set(null);
-    this.api.upload(this.activityId(), file, kind).subscribe({
+    this.api.upload(this.basePath(), file, kind).subscribe({
       next: () => { this.busy.set(false); input.value = ''; this.toast.success('Document uploaded.'); this.load(); },
       error: e => { this.busy.set(false); input.value = ''; this.error.set(errorMessage(e)); },
     });
   }
 
   protected download(d: ActivityDocument): void {
-    this.api.download(this.activityId(), d).subscribe({ error: e => this.toast.error(errorMessage(e)) });
+    this.api.download(this.basePath(), d).subscribe({ error: e => this.toast.error(errorMessage(e)) });
   }
 
   protected remove(d: ActivityDocument, reason: string): void {
     if (!reason.trim()) return;
-    this.api.remove(this.activityId(), d.id, reason.trim()).subscribe({
+    this.api.remove(this.basePath(), d.id, reason.trim()).subscribe({
       next: () => { this.removing.set(null); this.toast.success('Document removed.'); this.load(); },
       error: e => this.toast.error(errorMessage(e)),
     });

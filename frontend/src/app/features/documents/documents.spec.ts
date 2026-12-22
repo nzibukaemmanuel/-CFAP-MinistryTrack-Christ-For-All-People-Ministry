@@ -9,7 +9,7 @@ const doc = { id: 'd1', fileName: 'plan.pdf', contentType: 'application/pdf', si
 function setup(canUpload: boolean) {
   TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ToastService, useValue: { success: () => undefined, error: () => undefined } }] });
   const f = TestBed.createComponent(ActivityDocumentsPanel);
-  f.componentRef.setInput('activityId', 'a1');
+  f.componentRef.setInput('basePath', '/api/v1/activities/a1/documents');
   f.componentRef.setInput('canUpload', canUpload);
   f.detectChanges();
   const http = TestBed.inject(HttpTestingController);
