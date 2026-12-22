@@ -18,8 +18,9 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Finance")
 public class FinanceController {
     private final FinanceService service;
+    private final ReceiptService receipts;
 
-    public FinanceController(FinanceService service) { this.service = service; }
+    public FinanceController(FinanceService service, ReceiptService receipts) { this.service = service; this.receipts = receipts; }
 
     @GetMapping("/expense-categories")
     @PreAuthorize("isAuthenticated()")
@@ -67,4 +68,22 @@ public class FinanceController {
     @PostMapping("/expenditures/{id}/void")
     @PreAuthorize("hasAnyAuthority('EXPENDITURE_RECORD','BUDGET_APPROVE')")
     public ApiResponse<ExpenditureDto> voidExpenditure(@PathVariable UUID id, @Valid @RequestBody VoidRequest body) { return ApiResponse.ok(service.voidExpenditure(id, body)); }
+
+    @PostMapping(value = "/expenditures/{id}/receipt", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('EXPENDITURE_RECORD')")
+    public ApiResponse<Void> attachReceipt(@PathVariable UUID id, @RequestPart("file") org.springframework.web.multipart.MultipartFile file) {
+        receipts.attach(id, file);
+        return ApiResponse.ok(null);
+    }
+
+    @GetMapping("/expenditures/{id}/receipt")
+    @PreAuthorize("hasAuthority('FINANCE_VIEW') or hasAuthority('EXPENDITURE_RECORD')")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.InputStreamResource> receipt(@PathVariable UUID id) {
+        var d = receipts.download(id);
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType(d.contentType()))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, org.springframework.http.ContentDisposition.attachment().filename(d.fileName(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff").header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(new org.springframework.core.io.InputStreamResource(d.stream()));
+    }
 }

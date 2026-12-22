@@ -263,6 +263,7 @@ public class FinanceService {
         boolean canVoid = !e.isVoided() && ((own && access.isRecorder(e.getActivity())) || (access.canDecide() && access.canView(e.getActivity())));
         return new ExpenditureDto(e.getId(), e.getBudget().getId(), e.getCategory().getId(), e.getCategory().getName(), e.getAmount(), e.getSpentOn(),
                 e.getDescription(), e.getPaymentReference(), e.getOverspendExplanation(), person(e.getRecordedBy()), e.getRecordedAt(),
-                e.isVoided(), e.getVoidedAt(), person(e.getVoidedBy()), e.getVoidReason(), canVoid);
+                e.isVoided(), e.getVoidedAt(), person(e.getVoidedBy()), e.getVoidReason(), canVoid,
+                e.getReceiptName(), !e.isVoided() && e.getReceiptKey() == null && own && access.isRecorder(e.getActivity()));
     }
 }

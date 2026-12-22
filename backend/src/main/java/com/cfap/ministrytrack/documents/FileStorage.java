@@ -37,6 +37,11 @@ public class FileStorage {
 
     public record Stored(String key, String fileName, String contentType, long size) { }
 
+    public static String contentTypeFor(String fileName) {
+        int i = fileName.lastIndexOf('.');
+        return i < 0 ? "application/octet-stream" : TYPES.getOrDefault(fileName.substring(i + 1).toLowerCase(Locale.ROOT), "application/octet-stream");
+    }
+
     public Stored store(MultipartFile file) {
         if (file == null || file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_REQUIRED", "Choose a file to upload");
         if (file.getSize() > MAX_BYTES) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "Files can be at most 10 MB");

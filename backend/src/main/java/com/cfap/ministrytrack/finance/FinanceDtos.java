@@ -36,7 +36,8 @@ public final class FinanceDtos {
 
     public record ExpenditureDto(UUID id, UUID budgetId, UUID categoryId, String categoryName, BigDecimal amount, LocalDate spentOn,
                                  String description, String paymentReference, String overspendExplanation, PersonRef recordedBy,
-                                 Instant recordedAt, boolean voided, Instant voidedAt, PersonRef voidedBy, String voidReason, boolean canVoid) { }
+                                 Instant recordedAt, boolean voided, Instant voidedAt, PersonRef voidedBy, String voidReason, boolean canVoid,
+                                 String receiptName, boolean canAttachReceipt) { }
 
     public record ActivityFinance(String currency, UUID activityId, String activityTitle, BigDecimal estimatedBudget, List<BudgetDto> budgets,
                                   BigDecimal approved, BigDecimal spent, BigDecimal remaining, boolean overspent, List<ExpenditureDto> expenditures,

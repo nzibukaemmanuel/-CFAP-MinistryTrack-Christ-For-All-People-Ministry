@@ -27,6 +27,9 @@ public class Expenditure {
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "voided_by") private User voidedBy;
     private String voidReason;
 
+    private String receiptKey;
+    private String receiptName;
+
     protected Expenditure() { }
 
     public Expenditure(Activity activity, Budget budget, ExpenseCategory category, User recordedBy) {
@@ -53,6 +56,9 @@ public class Expenditure {
     public Instant getVoidedAt() { return voidedAt; }
     public User getVoidedBy() { return voidedBy; }
     public String getVoidReason() { return voidReason; }
+    public String getReceiptKey() { return receiptKey; }
+    public String getReceiptName() { return receiptName; }
+    public void attachReceipt(String key, String name) { this.receiptKey = key; this.receiptName = name; }
 
     public void voidIt(User by, String reason) { this.voidedAt = Instant.now(); this.voidedBy = by; this.voidReason = reason; }
 }

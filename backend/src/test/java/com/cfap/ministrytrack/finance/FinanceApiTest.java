@@ -62,6 +62,31 @@ class FinanceApiTest extends IntegrationTestBase {
 
     private double num(String body, String path) { return ((Number) JsonPath.read(body, path)).doubleValue(); }
 
+    private int receipt(String method, String expId, String token, byte[] bytes, String name) throws Exception {
+        if (method.equals("GET")) return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/expenditures/" + expId + "/receipt")
+                .header("Authorization", bearer(token))).andReturn().getResponse().getStatus();
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/expenditures/" + expId + "/receipt")
+                .file(new org.springframework.mock.web.MockMultipartFile("file", name, "application/octet-stream", bytes)).header("Authorization", bearer(token))).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void receiptsAreAttachedOnceByTheRecorderAndHiddenFromTheAdministrator() throws Exception {
+        Ctx c = approvedActivity();
+        approvedBudget(c, "50000");
+        String exp = JsonPath.read(spend(c, "1000", null), "$.data.id");
+        byte[] pdf = "%PDF-1.4 receipt".getBytes();
+        assertThat(receipt("POST", exp, c.admin, pdf, "r.pdf")).as("admin has no EXPENDITURE_RECORD").isEqualTo(403);
+        assertThat(receipt("POST", exp, c.leader, pdf, "r.pdf")).as("leader is not the recorder").isEqualTo(403);
+        assertThat(receipt("POST", exp, c.coordinator, "MZ".getBytes(), "r.pdf")).isEqualTo(415);
+        assertThat(receipt("POST", exp, c.coordinator, pdf, "r.pdf")).isEqualTo(200);
+        assertThat(receipt("POST", exp, c.coordinator, pdf, "again.pdf")).as("never replaced").isEqualTo(409);
+        assertThat(receipt("GET", exp, c.admin, null, null)).isEqualTo(403);
+        assertThat(receipt("GET", exp, c.leader, null, null)).isEqualTo(200);
+        assertThat(receipt("GET", exp, c.coordinator, null, null)).isEqualTo(200);
+        String list = send("GET", "/api/v1/activities/" + c.activityId + "/finance", c.coordinator, null);
+        assertThat(list).contains("\"receiptName\":\"r.pdf\"");
+    }
+
     @Test
     void budgetLifecycleSpendingOverspendAndVoidKeepTotalsCorrect() throws Exception {
         Ctx c = approvedActivity();
