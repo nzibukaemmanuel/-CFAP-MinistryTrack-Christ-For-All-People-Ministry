@@ -173,6 +173,9 @@ Public, no sign-in (`/api/v1/public/portal`): `GET /events` (approved or running
 Staff (`/api/v1/portal`, permission `PORTAL_MANAGE`, held by System Administrator and Pastor): `GET /posts?kind=&status=&page=&size=`, `POST /posts`, `PUT /posts/{id}`, `POST /posts/{id}/publish|unpublish|archive`, `POST /posts/{id}/media` (multipart `file`, optional `caption`), `POST /posts/{id}/media/{mediaId}/remove`, `GET /media/{mediaId}` (preview), `GET /events`, `PUT /events/{id}/visibility`.
 Business errors: 422 `LIVE_LINK_NOT_ALLOWED` (only https YouTube, Vimeo or Facebook video links), 422 `LIVE_LINK_REQUIRED`, 415 for a disallowed or mismatching media type. Posts are archived, never deleted; removed media is marked, not erased.
 
+## Settings (`/api/v1/settings`, SETTINGS_MANAGE)
+`GET` returns the system name, church name, abbreviation, brand colours and currency; `PUT` updates them (colours as #RRGGBB, currency as 3 letters) and audits the change. The public `/api/v1/public/branding` reflects it immediately.
+
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
 

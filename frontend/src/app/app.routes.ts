@@ -61,6 +61,10 @@ export const routes: Routes = [
         path: 'portal-admin', title: 'Members portal', canActivate: [permissionGuard], data: { permissions: ['PORTAL_MANAGE'] },
         loadComponent: () => import('./features/portal/portal-admin').then(m => m.PortalAdmin),
       },
+      {
+        path: 'settings', title: 'Settings', canActivate: [permissionGuard], data: { permissions: ['SETTINGS_MANAGE'] },
+        loadComponent: () => import('./features/settings/settings-page').then(m => m.SettingsPage),
+      },
       { path: 'forbidden', title: 'Access denied', loadComponent: () => import('./features/auth/forbidden').then(m => m.Forbidden) },
     ],
   },
