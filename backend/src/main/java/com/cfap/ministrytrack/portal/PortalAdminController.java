@@ -1,0 +1,188 @@
+package com.cfap.ministrytrack.portal;
+
+import com.cfap.ministrytrack.audit.AuditService;
+import com.cfap.ministrytrack.common.api.ApiResponse;
+import com.cfap.ministrytrack.common.api.PageResponse;
+import com.cfap.ministrytrack.common.exception.ApiException;
+import com.cfap.ministrytrack.common.exception.NotFoundException;
+import com.cfap.ministrytrack.documents.FileStorage;
+import com.cfap.ministrytrack.portal.PortalPosts.MediaDto;
+import com.cfap.ministrytrack.portal.PortalPosts.PostDto;
+import com.cfap.ministrytrack.security.SecurityUtils;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * Staff side of the members portal: write posts (announcements, highlights, activity updates, live broadcasts), attach photos, videos and
+ * recordings, publish or archive them, and choose which events are shown. Nothing is deleted: posts are archived, media is marked removed.
+ */
+@RestController
+@RequestMapping("/api/v1/portal")
+@PreAuthorize("hasAuthority('PORTAL_MANAGE')")
+@Tag(name = "Members portal (staff)")
+public class PortalAdminController {
+    public record PostForm(@NotNull @Pattern(regexp = "ANNOUNCEMENT|HIGHLIGHT|UPDATE|LIVE") String kind, @NotBlank @Size(max = 150) String title,
+                           @NotBlank @Size(max = 4000) String body, UUID ministryId, UUID activityId, Instant expiresAt,
+                           @Size(max = 500) String liveUrl, Boolean liveNow) { }
+    public record EventRow(UUID id, String title, String department, String status, Instant startAt, Instant endAt, boolean visible) { }
+    public record Visibility(@NotNull Boolean visible) { }
+
+    private final JdbcTemplate jdbc;
+    private final AuditService audit;
+    private final PortalPosts posts;
+    private final FileStorage storage;
+
+    public PortalAdminController(JdbcTemplate jdbc, AuditService audit, PortalPosts posts, FileStorage storage) {
+        this.jdbc = jdbc; this.audit = audit; this.posts = posts; this.storage = storage;
+    }
+
+    @GetMapping("/posts")
+    @Transactional(readOnly = true)
+    public ApiResponse<PageResponse<PostDto>> list(@RequestParam(required = false) String kind, @RequestParam(required = false) String status,
+                                                   @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        int s = Math.min(Math.max(size, 1), 100), p = Math.max(page, 0);
+        StringBuilder where = new StringBuilder("where 1 = 1");
+        List<Object> args = new ArrayList<>();
+        if (kind != null && !kind.isBlank()) { where.append(kind.contains(",") ? " and p.kind in (" + String.join(",", java.util.Arrays.stream(kind.split(",")).map(k -> "?").toList()) + ")" : " and p.kind = ?");
+            for (String k : kind.split(",")) args.add(k.trim()); }
+        if (status != null && !status.isBlank()) { where.append(" and p.status = ?"); args.add(status); }
+        long total = jdbc.queryForObject("select count(*) from portal_posts p " + where, Long.class, args.toArray());
+        List<Object> a2 = new ArrayList<>(args);
+        a2.add(s); a2.add(p * s);
+        List<PostDto> rows = posts.find(where.toString(), a2, "order by p.created_at desc limit ? offset ?", true);
+        return ApiResponse.ok(new PageResponse<>(rows, p, s, total, (int) Math.ceil(total / (double) s)));
+    }
+
+    @PostMapping("/posts")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public ApiResponse<PostDto> create(@Valid @RequestBody PostForm f) {
+        check(f);
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into portal_posts (id, kind, title, body, ministry_id, activity_id, expires_at, live_url, live_now, created_by) values (?,?,?,?,?,?,?,?,?,?)",
+                id, f.kind(), f.title().trim(), f.body().trim(), f.ministryId(), f.activityId(), f.expiresAt() == null ? null : Timestamp.from(f.expiresAt()),
+                blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), SecurityUtils.currentUserId().orElseThrow());
+        audit.record("PORTAL_POST_CREATED", "PORTAL_POST", id, f.kind());
+        return ApiResponse.ok(posts.one(id, true));
+    }
+
+    @PutMapping("/posts/{id}")
+    @Transactional
+    public ApiResponse<PostDto> update(@PathVariable UUID id, @Valid @RequestBody PostForm f) {
+        check(f);
+        int n = jdbc.update("update portal_posts set kind = ?, title = ?, body = ?, ministry_id = ?, activity_id = ?, expires_at = ?, live_url = ?, live_now = ?, updated_at = ? where id = ?",
+                f.kind(), f.title().trim(), f.body().trim(), f.ministryId(), f.activityId(), f.expiresAt() == null ? null : Timestamp.from(f.expiresAt()),
+                blank(f.liveUrl()), Boolean.TRUE.equals(f.liveNow()), Timestamp.from(Instant.now()), id);
+        if (n == 0) throw new NotFoundException("Post not found");
+        audit.record("PORTAL_POST_UPDATED", "PORTAL_POST", id, null);
+        return ApiResponse.ok(posts.one(id, true));
+    }
+
+    @PostMapping("/posts/{id}/publish")
+    @Transactional
+    public ApiResponse<PostDto> publish(@PathVariable UUID id) { return ApiResponse.ok(setStatus(id, "PUBLISHED", "PORTAL_POST_PUBLISHED")); }
+
+    @PostMapping("/posts/{id}/unpublish")
+    @Transactional
+    public ApiResponse<PostDto> unpublish(@PathVariable UUID id) { return ApiResponse.ok(setStatus(id, "DRAFT", "PORTAL_POST_UNPUBLISHED")); }
+
+    @PostMapping("/posts/{id}/archive")
+    @Transactional
+    public ApiResponse<PostDto> archive(@PathVariable UUID id) {
+        jdbc.update("update portal_posts set live_now = false where id = ?", id);
+        return ApiResponse.ok(setStatus(id, "ARCHIVED", "PORTAL_POST_ARCHIVED"));
+    }
+
+    // ---- media
+    @PostMapping(value = "/posts/{id}/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public ApiResponse<MediaDto> addMedia(@PathVariable UUID id, @RequestParam("file") MultipartFile file, @RequestParam(required = false) String caption) {
+        String cap = blank(caption);
+        if (cap != null && cap.length() > 300) cap = cap.substring(0, 300);
+        if (jdbc.queryForObject("select count(*) from portal_posts where id = ?", Long.class, id) == 0) throw new NotFoundException("Post not found");
+        FileStorage.StoredMedia m = storage.storeMedia(file);
+        UUID mid = UUID.randomUUID();
+        jdbc.update("insert into portal_media (id, post_id, media_type, file_name, content_type, storage_key, size_bytes, caption, created_by) values (?,?,?,?,?,?,?,?,?)",
+                mid, id, m.mediaType(), m.fileName(), m.contentType(), m.key(), m.size(), cap, SecurityUtils.currentUserId().orElseThrow());
+        audit.record("PORTAL_MEDIA_ADDED", "PORTAL_POST", id, m.mediaType() + ": " + m.fileName());
+        return ApiResponse.ok(new MediaDto(mid, m.mediaType(), m.fileName(), m.contentType(), cap, m.size()));
+    }
+
+    @PostMapping("/posts/{id}/media/{mediaId}/remove")
+    @Transactional
+    public ApiResponse<Void> removeMedia(@PathVariable UUID id, @PathVariable UUID mediaId) {
+        int n = jdbc.update("update portal_media set removed_at = ?, removed_by = ? where id = ? and post_id = ? and removed_at is null",
+                Timestamp.from(Instant.now()), SecurityUtils.currentUserId().orElseThrow(), mediaId, id);
+        if (n == 0) throw new NotFoundException("Media not found");
+        audit.record("PORTAL_MEDIA_REMOVED", "PORTAL_POST", id, mediaId.toString());
+        return ApiResponse.ok(null);
+    }
+
+    /** Preview for staff, including media of posts that are not published yet. */
+    @GetMapping("/media/{mediaId}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<Resource> previewMedia(@PathVariable UUID mediaId) {
+        List<String[]> r = jdbc.query("select storage_key, content_type, file_name from portal_media where id = ? and removed_at is null",
+                (rs, i) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}, mediaId);
+        if (r.isEmpty()) throw new NotFoundException("Media not found");
+        return PortalPublicController.stream(r.get(0), storage);
+    }
+
+    // ---- events
+    @GetMapping("/events")
+    @Transactional(readOnly = true)
+    public ApiResponse<List<EventRow>> events() {
+        return ApiResponse.ok(jdbc.query("select a.id, a.title, m.name, a.status, a.start_at, a.end_at, a.portal_visible from activities a join ministries m on m.id = a.ministry_id "
+                        + "where a.status in ('APPROVED', 'IN_PROGRESS') and a.end_at >= ? order by a.start_at asc limit 200",
+                (rs, i) -> new EventRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getTimestamp(5).toInstant(),
+                        rs.getTimestamp(6).toInstant(), rs.getBoolean(7)), Timestamp.from(Instant.now())));
+    }
+
+    @PutMapping("/events/{id}/visibility")
+    @Transactional
+    public ApiResponse<Void> visibility(@PathVariable UUID id, @Valid @RequestBody Visibility v) {
+        if (jdbc.update("update activities set portal_visible = ? where id = ?", v.visible(), id) == 0) throw new NotFoundException("Activity not found");
+        audit.record(v.visible() ? "PORTAL_EVENT_SHOWN" : "PORTAL_EVENT_HIDDEN", "ACTIVITY", id, null);
+        return ApiResponse.ok(null);
+    }
+
+    private PostDto setStatus(UUID id, String status, String action) {
+        Timestamp now = Timestamp.from(Instant.now());
+        int n = "PUBLISHED".equals(status)
+                ? jdbc.update("update portal_posts set status = ?, updated_at = ?, published_at = ?, published_by = ? where id = ?", status, now, now, SecurityUtils.currentUserId().orElseThrow(), id)
+                : jdbc.update("update portal_posts set status = ?, updated_at = ? where id = ?", status, now, id);
+        if (n == 0) throw new NotFoundException("Post not found");
+        audit.record(action, "PORTAL_POST", id, null);
+        return posts.one(id, true);
+    }
+
+    private void check(PostForm f) {
+        if (f.ministryId() != null && jdbc.queryForObject("select count(*) from ministries where id = ?", Long.class, f.ministryId()) == 0) throw new NotFoundException("Department not found");
+        if (f.activityId() != null && jdbc.queryForObject("select count(*) from activities where id = ?", Long.class, f.activityId()) == 0) throw new NotFoundException("Activity not found");
+        if (blank(f.liveUrl()) != null && LiveLinks.embed(f.liveUrl()).isEmpty())
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "LIVE_LINK_NOT_ALLOWED", "Use a YouTube, Vimeo or Facebook video or live link that starts with https://");
+        if (Boolean.TRUE.equals(f.liveNow()) && blank(f.liveUrl()) == null)
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "LIVE_LINK_REQUIRED", "Add the live link before marking the post as live now");
+    }
+
+    private static String blank(String s) { return s == null || s.isBlank() ? null : s.trim(); }
+}

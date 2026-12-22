@@ -2,8 +2,22 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard, permissionGuard } from './core/guards/auth.guards';
 import { PublicLayout } from './layout/public/public-layout';
 import { Shell } from './layout/shell/shell';
+import { PortalLayout } from './features/portal/portal-layout';
 
 export const routes: Routes = [
+  {
+    // The public members portal: no sign-in needed.
+    path: '',
+    component: PortalLayout,
+    children: [
+      { path: '', pathMatch: 'full', title: 'Welcome', loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalHome) },
+      { path: 'events', title: 'Events', data: { kind: 'events' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
+      { path: 'news', title: 'News', data: { kind: 'news' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
+      { path: 'gallery', title: 'Gallery and live', data: { kind: 'gallery' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
+      { path: 'stories', title: 'Stories', data: { kind: 'stories' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
+      { path: 'departments', title: 'Departments', data: { kind: 'departments' }, loadComponent: () => import('./features/portal/portal-pages').then(m => m.PortalList) },
+    ],
+  },
   {
     path: '',
     component: PublicLayout,
@@ -19,7 +33,6 @@ export const routes: Routes = [
     component: Shell,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'overview' },
       { path: 'overview', title: 'Overview', loadComponent: () => import('./features/overview/overview').then(m => m.Overview) },
       { path: 'profile', title: 'My profile', loadComponent: () => import('./features/profile/profile').then(m => m.Profile) },
       { path: 'change-password', title: 'Change password', loadComponent: () => import('./features/auth/change-password').then(m => m.ChangePassword) },
@@ -44,8 +57,12 @@ export const routes: Routes = [
         path: 'audit', title: 'Audit log', canActivate: [permissionGuard], data: { permissions: ['AUDIT_VIEW'] },
         loadComponent: () => import('./features/audit/audit-logs').then(m => m.AuditLogs),
       },
+      {
+        path: 'portal-admin', title: 'Members portal', canActivate: [permissionGuard], data: { permissions: ['PORTAL_MANAGE'] },
+        loadComponent: () => import('./features/portal/portal-admin').then(m => m.PortalAdmin),
+      },
       { path: 'forbidden', title: 'Access denied', loadComponent: () => import('./features/auth/forbidden').then(m => m.Forbidden) },
     ],
   },
-  { path: '**', redirectTo: 'overview' },
+  { path: '**', redirectTo: '' },
 ];

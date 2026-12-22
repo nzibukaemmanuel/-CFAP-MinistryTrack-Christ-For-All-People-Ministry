@@ -22,6 +22,9 @@ inside the compose network (`docker-compose.prod.yml` removes their published po
    and setting `X-Forwarded-Proto: https`. Example Caddyfile: `ministry.christforallpeople.org { reverse_proxy 127.0.0.1:18081 }`.
    Add `Strict-Transport-Security` at the proxy once HTTPS works.
 
+## Members portal notes
+In-browser recording (camera and microphone) only works over https or on localhost, so terminate TLS in front of the stack on the real domain. Uploads allow up to 150 MB per file (nginx `client_max_body_size 200m`, Spring multipart 150MB); media lives on the same storage volume as documents, so include it in backups. Live broadcasting itself is done on YouTube, Vimeo or Facebook; this system embeds the link and does not host a streaming server.
+
 ## Upgrades
 `git pull`, then repeat step 3. Liquibase applies new migrations at backend start; migrations only add or widen
 (history is never rewritten). Take a backup first.

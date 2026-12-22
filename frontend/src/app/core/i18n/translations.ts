@@ -14,6 +14,20 @@ export const LANGUAGES: { code: LangCode; name: string }[] = [
 const INDEX: Record<Exclude<LangCode, 'en'>, number> = { rw: 0, fr: 1, sw: 2, lg: 3 };
 
 const T: Record<string, [string, string, string, string]> = {
+  // members portal
+  'Members portal': ['Urubuga rw\'abanyamuryango', 'Portail des membres', 'Tovuti ya waumini', 'Omukutu gw\'abammemba'],
+  'Staff sign in': ['Kwinjira kw\'abakozi', 'Connexion du personnel', 'Ingia (wafanyakazi)', 'Abakozi okuyingira'],
+  'Staff area': ['Ahakorerwa n\'abakozi', 'Espace du personnel', 'Eneo la wafanyakazi', 'Ekifo ky\'abakozi'],
+  'Events': ['Ibirori', 'Événements', 'Matukio', 'Emikolo'],
+  'News': ['Amakuru', 'Actualités', 'Habari', 'Amawulire'],
+  'Stories': ['Ubuhamya', 'Témoignages', 'Ushuhuda', 'Obujulizi'],
+  'Gallery and live': ['Amafoto n\'ibiganiro bizima', 'Galerie et direct', 'Picha na matangazo ya moja kwa moja', 'Ebifaananyi n\'okulaba butereevu'],
+  'Live now': ['Biri kuba ubu', 'En direct', 'Moja kwa moja sasa', 'Kati live'],
+  'New post': ['Inyandiko nshya', 'Nouvelle publication', 'Chapisho jipya', 'Ekiwandiiko ekipya'],
+  'Publish': ['Tangaza', 'Publier', 'Chapisha', 'Tegeka'],
+  'Archive': ['Bika', 'Archiver', 'Hifadhi', 'Tereka'],
+  'Upload files': ['Ohereza dosiye', 'Téléverser des fichiers', 'Pakia faili', 'Teekayo fayiro'],
+  'Record video or audio': ['Fata amashusho cyangwa amajwi', 'Enregistrer vidéo ou audio', 'Rekodi video au sauti', 'Kwata vidiyo oba amaloboozi'],
   // navigation and shell
   'Overview': ['Incamake', 'Vue d\'ensemble', 'Muhtasari', 'Ebimu ku byonna'],
   'Departments': ['Amashami', 'Départements', 'Idara', 'Ebitongole'],

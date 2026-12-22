@@ -40,3 +40,10 @@ Everything below is committed locally in small commits under the project owner's
 
 ## Verification at the end of this session
 Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, after the admin-full-access, departments, scanning, feedback and language changes).
+
+## Members portal (2026-12-22)
+- Public portal at / (events, news, gallery and live, stories, departments) beside the staff app at /login; staff page /portal-admin (PORTAL_MANAGE: System Administrator, Pastor).
+- Posts carry photos, video and audio, uploaded or recorded in the browser (MediaRecorder); live = embedded YouTube/Vimeo/Facebook link, not self-hosted streaming.
+- Migration 019; nginx CSP, Permissions-Policy and upload limits updated.
+- Not done: leaders proposing highlights; Kinyarwanda/Luganda portal text needs native review.
+- Verification: backend 101, frontend 105, Playwright 11 (rebuilt Docker stack).

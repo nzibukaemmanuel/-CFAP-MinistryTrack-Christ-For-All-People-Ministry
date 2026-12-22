@@ -168,6 +168,11 @@ Files are stored on disk under a random key (volume `uploads`, `CFAP_STORAGE_DIR
 | POST (multipart `file`) `/expenditures/{id}/receipt` | `EXPENDITURE_RECORD` and assigned coordinator; one receipt per expenditure (409 `RECEIPT_EXISTS`), same file rules as activity documents. Audited `RECEIPT_ATTACHED` |
 | GET `/expenditures/{id}/receipt` | Finance viewers and the recorder only (administrator gets 403). Audited `RECEIPT_VIEWED` |
 
+## Members portal
+Public, no sign-in (`/api/v1/public/portal`): `GET /events` (approved or running, visible, upcoming; title, category, department, time, place only), `/announcements`, `/highlights`, `/updates` (activity updates and live broadcasts, live first), `/departments`, and `GET /media/{id}` (published posts only; supports HTTP Range so videos can be seeked).
+Staff (`/api/v1/portal`, permission `PORTAL_MANAGE`, held by System Administrator and Pastor): `GET /posts?kind=&status=&page=&size=`, `POST /posts`, `PUT /posts/{id}`, `POST /posts/{id}/publish|unpublish|archive`, `POST /posts/{id}/media` (multipart `file`, optional `caption`), `POST /posts/{id}/media/{mediaId}/remove`, `GET /media/{mediaId}` (preview), `GET /events`, `PUT /events/{id}/visibility`.
+Business errors: 422 `LIVE_LINK_NOT_ALLOWED` (only https YouTube, Vimeo or Facebook video links), 422 `LIVE_LINK_REQUIRED`, 415 for a disallowed or mismatching media type. Posts are archived, never deleted; removed media is marked, not erased.
+
 ## Performance
 - GET `/api/v1/ministries/{id}/performance`: leader or `MINISTRY_VIEW_ALL` only (403 otherwise). Activities by status (others' drafts excluded for non-leaders), `completionRate` = completed / (approved + in progress + delayed + completed), reports by status, objectives with progress, objective progress average, recently completed.
 

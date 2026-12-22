@@ -1,0 +1,152 @@
+package com.cfap.ministrytrack.portal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import com.cfap.ministrytrack.IntegrationTestBase;
+import com.cfap.ministrytrack.users.User;
+import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+
+class PortalApiTest extends IntegrationTestBase {
+    private String send(String method, String path, String token, String body) throws Exception {
+        var b = switch (method) { case "POST" -> post(path); case "PUT" -> put(path); default -> get(path); };
+        if (token != null) b.header("Authorization", bearer(token));
+        if (body != null) b.contentType(MediaType.APPLICATION_JSON).content(body);
+        var r = mvc.perform(b).andReturn().getResponse();
+        return r.getStatus() + "|" + r.getContentAsString();
+    }
+
+    private static int status(String r) { return Integer.parseInt(r.substring(0, r.indexOf('|'))); }
+    private static String body(String r) { return r.substring(r.indexOf('|') + 1); }
+
+    @Test
+    void visitorsSeeOnlyPublishedContentAndStaffControlWhatIsShown() throws Exception {
+        String admin = token(createUser("SYSTEM_ADMIN")), pastor = token(createUser("PASTOR")), leader = token(createUser("MINISTRY_LEADER")), member = token(createUser("MINISTRY_MEMBER"));
+        String draft = "Draft-" + UUID.randomUUID(), live = "Live-" + UUID.randomUUID(), gone = "Expired-" + UUID.randomUUID(), story = "Story-" + UUID.randomUUID();
+
+        // only portal managers (administrator, pastor) can write; everyone else is refused
+        String form = "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"x\",\"body\":\"y\"}";
+        assertThat(status(send("POST", "/api/v1/portal/posts", leader, form))).isEqualTo(403);
+        assertThat(status(send("POST", "/api/v1/portal/posts", member, form))).isEqualTo(403);
+        assertThat(status(send("POST", "/api/v1/portal/posts", null, form))).isEqualTo(401);
+        assertThat(status(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"NOPE\",\"title\":\"x\",\"body\":\"y\"}"))).isEqualTo(400);
+
+        String d = body(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"" + draft + "\",\"body\":\"not yet\"}"));
+        String l = body(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"" + live + "\",\"body\":\"Service at 9\"}"));
+        String e = body(send("POST", "/api/v1/portal/posts", admin, "{\"kind\":\"ANNOUNCEMENT\",\"title\":\"" + gone + "\",\"body\":\"old\",\"expiresAt\":\"" + Instant.now().minus(1, ChronoUnit.DAYS) + "\"}"));
+        String h = body(send("POST", "/api/v1/portal/posts", admin, "{\"kind\":\"HIGHLIGHT\",\"title\":\"" + story + "\",\"body\":\"God moved\"}"));
+        assertThat(JsonPath.<String>read(d, "$.data.status")).isEqualTo("DRAFT");
+        for (String post : new String[] {l, e, h}) assertThat(status(send("POST", "/api/v1/portal/posts/" + JsonPath.read(post, "$.data.id") + "/publish", pastor, null))).isEqualTo(200);
+
+        // a visitor with no token sees published, unexpired content only
+        String anns = body(send("GET", "/api/v1/public/portal/announcements", null, null));
+        assertThat(anns).contains(live).doesNotContain(draft).doesNotContain(gone);
+        assertThat(body(send("GET", "/api/v1/public/portal/highlights", null, null))).contains(story).doesNotContain(live);
+
+        // unpublishing and archiving take a post off the portal but keep it for staff
+        String liveId = JsonPath.read(l, "$.data.id");
+        send("POST", "/api/v1/portal/posts/" + liveId + "/archive", pastor, null);
+        assertThat(body(send("GET", "/api/v1/public/portal/announcements", null, null))).doesNotContain(live);
+        assertThat(body(send("GET", "/api/v1/portal/posts?kind=ANNOUNCEMENT&status=ARCHIVED&size=100", pastor, null))).contains(live);
+        assertThat(status(send("GET", "/api/v1/portal/posts", member, null))).isEqualTo(403);
+    }
+
+    @Test
+    void onlyApprovedFuturePublicEventsShowAndStaffCanHideOne() throws Exception {
+        User pastorU = createUser("PASTOR"), leaderU = createUser("MINISTRY_LEADER");
+        String pastor = token(pastorU), leader = token(leaderU);
+        String dept = "Portal-" + UUID.randomUUID();
+        String mid = JsonPath.read(body(send("POST", "/api/v1/ministries", pastor, "{\"name\":\"" + dept + "\",\"purpose\":\"To serve\"}")), "$.data.id");
+        send("PUT", "/api/v1/ministries/" + mid + "/leader", pastor, "{\"leaderId\":\"" + leaderU.getId() + "\"}");
+        String cat = JsonPath.read(body(send("GET", "/api/v1/activity-categories", leader, null)), "$.data[0].id");
+        Instant start = Instant.now().plus(5, ChronoUnit.DAYS);
+        String approvedTitle = "Approved-" + UUID.randomUUID(), draftTitle = "Draft-" + UUID.randomUUID();
+        String approved = JsonPath.read(body(send("POST", "/api/v1/activities", leader, "{\"ministryId\":\"" + mid + "\",\"categoryId\":\"" + cat + "\",\"title\":\"" + approvedTitle
+                + "\",\"location\":\"Main hall\",\"estimatedBudget\":999,\"startAt\":\"" + start + "\",\"endAt\":\"" + start.plus(2, ChronoUnit.HOURS) + "\"}")), "$.data.summary.id");
+        send("POST", "/api/v1/activities", leader, "{\"ministryId\":\"" + mid + "\",\"categoryId\":\"" + cat + "\",\"title\":\"" + draftTitle + "\",\"startAt\":\"" + start + "\",\"endAt\":\"" + start.plus(2, ChronoUnit.HOURS) + "\"}");
+        send("POST", "/api/v1/activities/" + approved + "/transitions", leader, "{\"action\":\"SUBMIT\"}");
+        send("POST", "/api/v1/activities/" + approved + "/decision", pastor, "{\"decision\":\"APPROVED\"}");
+
+        String events = body(send("GET", "/api/v1/public/portal/events", null, null));
+        assertThat(events).contains(approvedTitle).contains("Main hall").doesNotContain(draftTitle);
+        assertThat(events).doesNotContain("999").doesNotContain("estimatedBudget"); // nothing financial or internal is public
+
+        assertThat(body(send("GET", "/api/v1/public/portal/departments", null, null))).contains(dept).contains("To serve");
+
+        assertThat(status(send("PUT", "/api/v1/portal/events/" + approved + "/visibility", leader, "{\"visible\":false}"))).isEqualTo(403);
+        assertThat(status(send("PUT", "/api/v1/portal/events/" + approved + "/visibility", pastor, "{\"visible\":false}"))).isEqualTo(200);
+        assertThat(body(send("GET", "/api/v1/public/portal/events", null, null))).doesNotContain(approvedTitle);
+        assertThat(body(send("GET", "/api/v1/portal/events", pastor, null))).contains(approvedTitle);
+        send("PUT", "/api/v1/portal/events/" + approved + "/visibility", pastor, "{\"visible\":true}");
+        assertThat(body(send("GET", "/api/v1/public/portal/events", null, null))).contains(approvedTitle);
+    }
+
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final byte[] MP4 = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+
+    private org.springframework.mock.web.MockHttpServletResponse upload(String token, String postId, String name, byte[] bytes) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/portal/posts/" + postId + "/media")
+                .file(new org.springframework.mock.web.MockMultipartFile("file", name, "application/octet-stream", bytes)).param("caption", "Sunday")
+                .header("Authorization", bearer(token))).andReturn().getResponse();
+    }
+
+    @Test
+    void photosVideosAndRecordingsAreCheckedServedOnlyWhenPublishedAndSupportSeeking() throws Exception {
+        String pastor = token(createUser("PASTOR")), leader = token(createUser("MINISTRY_LEADER"));
+        String title = "Update-" + UUID.randomUUID();
+        String post = body(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"UPDATE\",\"title\":\"" + title + "\",\"body\":\"Great service\"}"));
+        String id = JsonPath.read(post, "$.data.id");
+
+        assertThat(upload(leader, id, "pic.png", PNG).getStatus()).isEqualTo(403);
+        assertThat(upload(pastor, id, "run.exe", PNG).getStatus()).isEqualTo(415);            // type not allowed
+        assertThat(upload(pastor, id, "fake.png", MP4).getStatus()).isEqualTo(415);           // content does not match the extension
+        var photo = upload(pastor, id, "pic.png", PNG);
+        var video = upload(pastor, id, "clip.mp4", MP4);
+        assertThat(photo.getStatus()).isEqualTo(201);
+        assertThat(video.getStatus()).isEqualTo(201);
+        String photoId = JsonPath.read(photo.getContentAsString(), "$.data.id"), videoId = JsonPath.read(video.getContentAsString(), "$.data.id");
+        assertThat((String) JsonPath.read(video.getContentAsString(), "$.data.type")).isEqualTo("VIDEO");
+
+        // while a draft, the public cannot reach the files; staff can preview them
+        assertThat(mvc.perform(get("/api/v1/public/portal/media/" + photoId)).andReturn().getResponse().getStatus()).isEqualTo(404);
+        assertThat(mvc.perform(get("/api/v1/portal/media/" + photoId).header("Authorization", bearer(pastor))).andReturn().getResponse().getStatus()).isEqualTo(200);
+
+        send("POST", "/api/v1/portal/posts/" + id + "/publish", pastor, null);
+        var served = mvc.perform(get("/api/v1/public/portal/media/" + photoId)).andReturn().getResponse();
+        assertThat(served.getStatus()).isEqualTo(200);
+        assertThat(served.getContentType()).isEqualTo("image/png");
+        var range = mvc.perform(get("/api/v1/public/portal/media/" + videoId).header("Range", "bytes=0-9")).andReturn().getResponse();
+        assertThat(range.getStatus()).isEqualTo(206);                                          // video seeking works
+        assertThat(range.getContentAsByteArray()).hasSize(10);
+        assertThat(body(send("GET", "/api/v1/public/portal/updates", null, null))).contains(title).contains(videoId);
+
+        // removing media keeps the record but takes it off the portal
+        assertThat(status(send("POST", "/api/v1/portal/posts/" + id + "/media/" + photoId + "/remove", pastor, null))).isEqualTo(200);
+        assertThat(mvc.perform(get("/api/v1/public/portal/media/" + photoId)).andReturn().getResponse().getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    void liveLinksMustComeFromAnAcceptedServiceAndAreEmbeddedFromARebuiltAddress() throws Exception {
+        String pastor = token(createUser("PASTOR"));
+        String bad = "{\"kind\":\"LIVE\",\"title\":\"Live\",\"body\":\"x\",\"liveUrl\":\"https://evil.example.com/watch?v=abc\"}";
+        assertThat(status(send("POST", "/api/v1/portal/posts", pastor, bad))).isEqualTo(422);
+        assertThat(status(send("POST", "/api/v1/portal/posts", pastor, bad.replace("https://evil.example.com/watch?v=abc", "javascript:alert(1)")))).isEqualTo(422);
+        assertThat(status(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"LIVE\",\"title\":\"Live\",\"body\":\"x\",\"liveNow\":true}"))).isEqualTo(422);
+
+        String title = "Live-" + UUID.randomUUID();
+        String good = body(send("POST", "/api/v1/portal/posts", pastor, "{\"kind\":\"LIVE\",\"title\":\"" + title + "\",\"body\":\"Join us\",\"liveNow\":true,\"liveUrl\":\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"}"));
+        send("POST", "/api/v1/portal/posts/" + JsonPath.read(good, "$.data.id") + "/publish", pastor, null);
+        String pub = body(send("GET", "/api/v1/public/portal/updates", null, null));
+        assertThat(pub).contains(title).contains("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ").contains("\"liveNow\":true");
+        assertThat(pub).doesNotContain("watch?v=");      // the address typed by staff is never handed to visitors
+        assertThat(LiveLinks.embed("https://vimeo.com/123456789")).contains("https://player.vimeo.com/video/123456789");
+        assertThat(LiveLinks.embed("http://youtube.com/watch?v=dQw4w9WgXcQ")).isEmpty();   // https only
+    }
+}

@@ -29,6 +29,9 @@ Use the sun/moon button to switch theme. Menu items you cannot use are not shown
 - By design the administrator **cannot** see finance, individual attendance, outreach or analytics, and cannot export data.
   A pastor holds those responsibilities; ask them if you need a figure.
 
+## Members portal (Pastor and System Administrator)
+The portal at the site's front page is open to everyone without signing in. Staff sign in at /login. Under **Members portal** you write announcements, highlights and testimonies, and activity updates. Save a post, then add photos, videos or audio by uploading files or recording straight from your camera or microphone (the browser asks permission; recording needs the https address). For a live service, start the broadcast on YouTube, Vimeo or Facebook, paste the link into the post and tick "We are live right now". Posts stay hidden until you choose Publish. On the Events tab you can hide an approved activity from the public list.
+
 ## Good to know
 - Everything important is recorded in the audit log: approvals, budget decisions, named attendance views and exports.
 - Sessions end after inactivity of the refresh token; sign in again if asked.

@@ -65,6 +65,56 @@ public class FileStorage {
         }
     }
 
+
+    // ---- photos, videos and audio for the members portal (larger limits, media types only)
+    public record StoredMedia(String key, String fileName, String contentType, long size, String mediaType) { }
+
+    private static final Map<String, String> MEDIA_TYPES = Map.ofEntries(
+            Map.entry("png", "image/png"), Map.entry("jpg", "image/jpeg"), Map.entry("jpeg", "image/jpeg"), Map.entry("webp", "image/webp"), Map.entry("gif", "image/gif"),
+            Map.entry("mp4", "video/mp4"), Map.entry("mov", "video/quicktime"), Map.entry("webm", "video/webm"),
+            Map.entry("mp3", "audio/mpeg"), Map.entry("m4a", "audio/mp4"), Map.entry("ogg", "audio/ogg"), Map.entry("wav", "audio/wav"), Map.entry("weba", "audio/webm"));
+    private static final long IMAGE_MAX = 10L * 1024 * 1024, AUDIO_MAX = 50L * 1024 * 1024, VIDEO_MAX = 150L * 1024 * 1024;
+
+    public StoredMedia storeMedia(MultipartFile file) {
+        if (file == null || file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_REQUIRED", "Choose a file to upload");
+        String name = cleanName(file.getOriginalFilename());
+        String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
+        String type = MEDIA_TYPES.get(ext);
+        if (type == null) throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FILE_TYPE_NOT_ALLOWED", "Allowed: photos (PNG, JPG, WEBP, GIF), video (MP4, MOV, WEBM) and audio (MP3, M4A, OGG, WAV)");
+        String media = type.startsWith("image/") ? "IMAGE" : type.startsWith("video/") ? "VIDEO" : "AUDIO";
+        long max = switch (media) { case "IMAGE" -> IMAGE_MAX; case "VIDEO" -> VIDEO_MAX; default -> AUDIO_MAX; };
+        if (file.getSize() > max) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "This " + media.toLowerCase(Locale.ROOT) + " can be at most " + (max / 1024 / 1024) + " MB");
+        try (InputStream in = file.getInputStream()) {
+            if (!matchesMedia(ext, in.readNBytes(12))) throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "FILE_CONTENT_MISMATCH", "The file content does not match its extension");
+            try (InputStream scan = file.getInputStream()) { scanner.check(scan, name); }
+            String key = UUID.randomUUID().toString();
+            Path target = resolve(key);
+            Files.createDirectories(target.getParent());
+            try (InputStream all = file.getInputStream()) { Files.copy(all, target, StandardCopyOption.REPLACE_EXISTING); }
+            return new StoredMedia(key, name, type, file.getSize(), media);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_FAILED", "The file could not be saved");
+        }
+    }
+
+    /** The stored file on disk, so it can be served with range requests (video seeking). */
+    public Path path(String key) { return resolve(key); }
+
+    private static boolean matchesMedia(String ext, byte[] h) {
+        return switch (ext) {
+            case "png" -> starts(h, 0x89, 'P', 'N', 'G');
+            case "jpg", "jpeg" -> starts(h, 0xFF, 0xD8, 0xFF);
+            case "gif" -> starts(h, 'G', 'I', 'F', '8');
+            case "webp" -> starts(h, 'R', 'I', 'F', 'F') && h.length >= 12 && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P';
+            case "wav" -> starts(h, 'R', 'I', 'F', 'F');
+            case "mp4", "mov", "m4a" -> h.length >= 8 && h[4] == 'f' && h[5] == 't' && h[6] == 'y' && h[7] == 'p';
+            case "webm", "weba" -> starts(h, 0x1A, 0x45, 0xDF, 0xA3);
+            case "ogg" -> starts(h, 'O', 'g', 'g', 'S');
+            case "mp3" -> starts(h, 'I', 'D', '3') || (h.length >= 2 && (h[0] & 0xFF) == 0xFF && (h[1] & 0xE0) == 0xE0);
+            default -> false;
+        };
+    }
+
     public InputStream open(String key) throws IOException { return Files.newInputStream(resolve(key)); }
 
     private Path resolve(String key) {

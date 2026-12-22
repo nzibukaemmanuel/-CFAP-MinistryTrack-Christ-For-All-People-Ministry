@@ -1,0 +1,73 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { PortalPostCard } from './portal-post';
+import { PortalPost } from './portal.api';
+import { PortalList } from './portal-pages';
+import { PortalAdmin } from './portal-admin';
+
+const post = (over: Partial<PortalPost> = {}): PortalPost => ({
+  id: 'p1', kind: 'UPDATE', title: 'Youth retreat', body: 'Great weekend', status: 'PUBLISHED', liveNow: false, createdAt: '2026-12-01T10:00:00Z', media: [], ...over,
+});
+
+describe('PortalPostCard', () => {
+  function render(p: PortalPost): HTMLElement {
+    TestBed.configureTestingModule({ providers: [provideHttpClient()] });
+    const f: ComponentFixture<PortalPostCard> = TestBed.createComponent(PortalPostCard);
+    f.componentRef.setInput('post', p);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  }
+
+  it('shows photos, video and audio from the public media address', () => {
+    const el = render(post({ media: [
+      { id: 'i1', type: 'IMAGE', fileName: 'a.jpg', contentType: 'image/jpeg', size: 1 },
+      { id: 'v1', type: 'VIDEO', fileName: 'a.mp4', contentType: 'video/mp4', size: 1 },
+      { id: 'a1', type: 'AUDIO', fileName: 'a.mp3', contentType: 'audio/mpeg', size: 1 },
+    ] }));
+    expect(el.querySelector('img')?.getAttribute('src')).toBe('/api/v1/public/portal/media/i1');
+    expect(el.querySelector('video source')?.getAttribute('src')).toContain('/media/v1');
+    expect(el.querySelector('audio source')?.getAttribute('src')).toContain('/media/a1');
+  });
+
+  it('embeds only addresses from accepted video services and shows the live badge', () => {
+    const ok = render(post({ liveNow: true, embedUrl: 'https://www.youtube-nocookie.com/embed/abc123' }));
+    expect(ok.querySelector('iframe')).not.toBeNull();
+    expect(ok.textContent).toContain('Live now');
+    TestBed.resetTestingModule();
+    const bad = render(post({ embedUrl: 'https://evil.example/embed/x' }));
+    expect(bad.querySelector('iframe')).toBeNull();
+  });
+});
+
+describe('PortalList', () => {
+  it('lists published news without needing a sign-in', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    const f = TestBed.createComponent(PortalList);
+    f.componentRef.setInput('kind', 'news');
+    f.detectChanges();
+    await Promise.resolve();
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/public/portal/announcements').flush({ success: true, data: [post({ kind: 'ANNOUNCEMENT', title: 'Sunday service moved' })], timestamp: '' });
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Sunday service moved');
+  });
+});
+
+describe('PortalAdmin', () => {
+  it('pages posts ten at a time and offers publish for drafts', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      { provide: AuthService, useValue: { hasPermission: () => true } }] });
+    const f = TestBed.createComponent(PortalAdmin);
+    f.detectChanges();
+    const req = TestBed.inject(HttpTestingController).expectOne(r => r.url === '/api/v1/portal/posts');
+    expect(req.request.params.get('size')).toBe('10');
+    expect(req.request.params.get('kind')).toBe('ANNOUNCEMENT');
+    req.flush({ success: true, data: { items: [post({ kind: 'ANNOUNCEMENT', status: 'DRAFT', title: 'Draft note' })], page: 0, size: 10, totalItems: 1, totalPages: 1 }, timestamp: '' });
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Draft note');
+    expect(el.querySelectorAll('button[aria-haspopup=menu]').length).toBe(1);
+  });
+});

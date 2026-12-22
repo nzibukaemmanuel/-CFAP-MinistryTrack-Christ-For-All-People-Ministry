@@ -21,3 +21,6 @@ start of each run). If you re-run repeatedly and see `RATE_LIMITED`, wait a minu
 
 ## Results at the end of Phase 10
 Backend 93 tests, frontend 92 tests, Playwright 10 tests: all passing.
+
+## Members portal
+Backend: PortalApiTest (public visibility, approved-only events without finance data, media validation and range requests, live-link allow-list). Frontend: portal.spec.ts. E2E: portal.spec.ts (public front page, staff sign-in link, pastor publishes a post with a photo, visitors see it only after publishing).
