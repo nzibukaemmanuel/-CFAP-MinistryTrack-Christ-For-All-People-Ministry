@@ -7,11 +7,16 @@ export interface DepartmentRow { id: string; name: string; purpose?: string; lea
 export interface MyRequest { id: string; ministryId: string; ministry: string; status: 'PENDING' | 'APPROVED' | 'DECLINED' | 'CANCELLED'; message?: string; decisionNote?: string; createdAt: string; decidedAt?: string; }
 export interface IncomingRequest { id: string; ministryId: string; ministry: string; person: string; email: string; message?: string; createdAt: string; }
 
+export interface DepartmentMembership { ministryId: string; name: string; role: string; joinedOn: string; }
+export interface AttendanceRow { activityId: string; activity: string; department: string; date: string; present: boolean; }
+export interface Participation { departments: DepartmentMembership[]; sessionsAttended: number; sessionsRecorded: number; recent: AttendanceRow[]; }
+
 @Injectable({ providedIn: 'root' })
 export class MembershipApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1/membership';
 
+  me(): Observable<Participation> { return this.http.get<ApiResponse<Participation>>(`${this.base}/me`).pipe(map(r => r.data)); }
   departments(): Observable<DepartmentRow[]> { return this.http.get<ApiResponse<DepartmentRow[]>>(`${this.base}/departments`).pipe(map(r => r.data)); }
   mine(): Observable<MyRequest[]> { return this.http.get<ApiResponse<MyRequest[]>>(`${this.base}/requests/mine`).pipe(map(r => r.data)); }
   request(ministryId: string, message: string): Observable<MyRequest> {

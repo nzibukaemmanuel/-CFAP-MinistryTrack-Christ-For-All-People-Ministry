@@ -137,4 +137,22 @@ class AttendanceApiTest extends IntegrationTestBase {
         String outsider = token(createUser("MINISTRY_MEMBER"));
         assertThat(code(send("PUT", "/api/v1/activities/" + c.activityId + "/feedback", outsider, "{\"rating\":3}"))).isEqualTo("NOT_FOUND");
     }
+
+    @Test
+    void aPersonSeesOnlyTheirOwnAttendanceAndVoidedSessionsDisappear() throws Exception {
+        Ctx c = running();
+        start(c);
+        String ok = session(c, "\"aggregateCount\":5,\"records\":[{\"userId\":\"" + c.memberUser.getId() + "\",\"category\":\"MEMBER\",\"present\":true}]");
+        String sid = JsonPath.read(ok, "$.data.id");
+        String mine = send("GET", "/api/v1/membership/me", c.member, null);
+        assertThat((Integer) JsonPath.read(mine, "$.data.sessionsAttended")).isEqualTo(1);
+        assertThat((Integer) JsonPath.read(mine, "$.data.sessionsRecorded")).isEqualTo(1);
+        assertThat(mine).contains("Service");
+        // somebody else only ever sees their own (nothing here)
+        String theirs = send("GET", "/api/v1/membership/me", c.leader, null);
+        assertThat((Integer) JsonPath.read(theirs, "$.data.sessionsAttended")).isZero();
+        assertThat(theirs).doesNotContain("\"present\"");
+        send("POST", "/api/v1/attendance-sessions/" + sid + "/void", c.coordinator, "{\"reason\":\"Recorded twice\"}");
+        assertThat((Integer) JsonPath.read(send("GET", "/api/v1/membership/me", c.member, null), "$.data.sessionsAttended")).isZero();
+    }
 }

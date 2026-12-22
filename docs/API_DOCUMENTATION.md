@@ -176,6 +176,9 @@ Business errors: 422 `LIVE_LINK_NOT_ALLOWED` (only https YouTube, Vimeo or Faceb
 ## Membership self-service (`/api/v1/membership`, signed in)
 `GET /departments` (active departments with the caller's own status MEMBER or PENDING), `POST /requests` (`ministryId`, optional `message`; 409 `ALREADY_MEMBER` / `ALREADY_REQUESTED`), `GET /requests/mine`, `POST /requests/{id}/cancel`, `GET /requests/incoming` (pending requests for departments the caller leads; all for administrators and MINISTRY_MANAGE; empty for everyone else; contact email shown only here), `POST /requests/{id}/decision` (`APPROVE` or `DECLINE` with a required note; approval adds the member through the normal member rules; other people get 404). Requests are never deleted and decisions are audited and notified.
 
+## My participation
+`GET /api/v1/membership/me` (signed in): the caller's own active departments (role, joined date), how many recorded attendance sessions they were present at, and their 20 most recent records. Voided sessions are excluded. It can only ever return the caller's own data. (RSVP for activities already exists as interest registration: `PUT/DELETE /api/v1/activities/{id}/interest`.)
+
 ## Portal proposals (department leaders)
 Permission `PORTAL_PROPOSE` (Department Leader, Pastor, System Administrator) opens the same `/api/v1/portal/posts` endpoints with these limits for people who are not portal managers: only their own posts are listed, a post must name a department they lead, live broadcasts are refused (422 `PROPOSAL_NOT_ALLOWED` / `NOT_YOUR_DEPARTMENT`), and a post can be changed only while it is a draft (422 `POST_LOCKED`). `POST /posts/{id}/submit` moves a draft to PENDING and notifies reviewers; `POST /posts/{id}/return` (PORTAL_MANAGE, body `note`) sends it back with a reason; `publish` (PORTAL_MANAGE) makes it public and notifies the author. A PENDING post is never public.
 

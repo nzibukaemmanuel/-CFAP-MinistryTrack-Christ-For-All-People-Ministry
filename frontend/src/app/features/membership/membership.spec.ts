@@ -40,3 +40,23 @@ describe('MembershipPage', () => {
     expect(el.querySelectorAll('button[aria-haspopup=menu]').length).toBe(1);
   });
 });
+
+describe('Profile participation', () => {
+  it('shows my departments and my own attendance', async () => {
+    const { Profile } = await import('../profile/profile');
+    const { AuthService } = await import('../../core/auth/auth.service');
+    const { signal } = await import('@angular/core');
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      { provide: AuthService, useValue: { user: signal({ firstName: 'A', lastName: 'B', email: 'a@b.c', phone: null }), loginHistory: () => ({ subscribe: () => undefined }) } }] });
+    const f = TestBed.createComponent(Profile);
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/membership/me').flush(ok({
+      departments: [{ ministryId: 'm1', name: 'Choir', role: 'MEMBER', joinedOn: '2026-01-05' }], sessionsAttended: 3, sessionsRecorded: 4,
+      recent: [{ activityId: 'a1', activity: 'Sunday service', department: 'Choir', date: '2026-12-01', present: true }] }));
+    f.detectChanges();
+    const t = (f.nativeElement as HTMLElement).textContent ?? '';
+    expect(t).toContain('Choir');
+    expect(t).toContain('Present at 3 of 4 recorded sessions');
+    expect(t).toContain('Sunday service');
+  });
+});
