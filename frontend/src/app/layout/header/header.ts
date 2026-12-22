@@ -5,11 +5,12 @@ import { NotificationsApi } from '../../features/notifications/notifications.api
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { BrandingService } from '../../core/services/branding.service';
+import { LanguageSwitcher } from '../../core/i18n/language-switcher';
 import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink],
+  imports: [RouterLink, LanguageSwitcher],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="flex h-16 items-center gap-3 border-b border-line bg-surface px-4">
@@ -22,6 +23,7 @@ import { ThemeService } from '../../core/services/theme.service';
         <h1 class="truncate text-base font-semibold sm:text-lg">{{ branding.appName() }}</h1>
         <p class="hidden truncate text-xs text-muted sm:block">{{ branding.churchName() }}</p>
       </div>
+      <app-language-switcher />
       <button type="button" (click)="theme.toggle()" [attr.aria-pressed]="theme.theme() === 'dark'"
               aria-label="Toggle dark theme" class="rounded-lg p-2 text-muted hover:bg-brand/5 hover:text-ink">
         @if (theme.theme() === 'dark') {
