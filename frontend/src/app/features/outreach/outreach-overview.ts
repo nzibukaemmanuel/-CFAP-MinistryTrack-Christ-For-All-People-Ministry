@@ -1,3 +1,4 @@
+import { Pager, slicePage } from '../../shared/components/pager';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { errorMessage } from '../../shared/util/errors';
 import { OutreachApi, Summary, TYPE_LABEL } from './outreach.api';
@@ -5,6 +6,7 @@ import { OutreachApi, Summary, TYPE_LABEL } from './outreach.api';
 /** Church-wide outreach and spiritual-development totals, for church leadership. */
 @Component({
   selector: 'app-outreach-overview',
+  imports: [Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-5">
@@ -22,10 +24,11 @@ import { OutreachApi, Summary, TYPE_LABEL } from './outreach.api';
             <caption class="sr-only">Figures by department</caption>
             <thead class="border-b border-line text-xs uppercase text-muted"><tr><th scope="col" class="p-3">Department</th><th scope="col" class="p-3">Indicator</th><th scope="col" class="p-3 text-right">Total</th></tr></thead>
             <tbody>
-              @for (r of d.byMinistry; track r.ministryId + r.indicator) { <tr class="border-b border-line last:border-0"><td class="p-3">{{ r.ministryName }}</td><td class="p-3">{{ r.label }}</td><td class="p-3 text-right">{{ r.quantity }}</td></tr> }
+              @for (r of rows(d.byMinistry); track r.ministryId + r.indicator) { <tr class="border-b border-line last:border-0"><td class="p-3">{{ r.ministryName }}</td><td class="p-3">{{ r.label }}</td><td class="p-3 text-right">{{ r.quantity }}</td></tr> }
               @empty { <tr><td colspan="3" class="p-6 text-center text-muted">Nothing to show.</td></tr> }
             </tbody>
           </table>
+          <div class="border-t border-line p-3"><app-pager [page]="rowPage()" [total]="d.byMinistry.length" noun="row" (pageChange)="rowPage.set($event)" /></div>
         </div>
       }
     </section>`,
@@ -33,6 +36,8 @@ import { OutreachApi, Summary, TYPE_LABEL } from './outreach.api';
 export class OutreachOverview {
   protected readonly typeLabel = TYPE_LABEL;
   protected readonly s = signal<Summary | null>(null);
+  protected readonly rowPage = signal(0);
+  protected rows<T>(all: T[]): T[] { return slicePage(all, this.rowPage()); }
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 

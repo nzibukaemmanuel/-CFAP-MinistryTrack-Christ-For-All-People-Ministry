@@ -22,7 +22,8 @@ function render(d: ActivityFinance): HTMLElement {
   return f.nativeElement as HTMLElement;
 }
 
-const labels = (el: HTMLElement) => [...el.querySelectorAll('button')].map(b => b.textContent!.trim());
+const labels = (el: HTMLElement) => [...el.querySelectorAll('button:not([aria-haspopup=menu])')].map(b => b.textContent!.trim()).filter(t => t !== 'Previous' && t !== 'Next');
+const menus = (el: HTMLElement) => el.querySelectorAll('button[aria-haspopup=menu]').length;
 
 describe('ActivityFinancePanel', () => {
   it('offers only the actions the server allows', () => {
@@ -47,23 +48,26 @@ describe('ActivityFinancePanel', () => {
     }));
     expect(el.textContent).toContain('Over budget');
     expect(el.textContent).toContain('Duplicate entry');
-    expect(labels(el)).not.toContain('Void');
+    expect(menus(el)).toBe(0); // nothing may be done to a voided entry
   });
 
-  it('offers receipt upload only when allowed and a download link once attached', () => {
+  it('offers receipt actions in the row menu only when allowed', () => {
     const row = { id: 'e1', budgetId: 'b1', categoryId: 'c1', categoryName: 'Food', amount: 200, spentOn: '2026-12-01', description: 'Lunch', recordedBy: person,
       recordedAt: '2026-12-01T10:00:00Z', voided: false, canVoid: false };
-    const withUpload = render(finance({ expenditures: [{ ...row, canAttachReceipt: true }] }));
-    expect(withUpload.querySelector('input[type=file]')).not.toBeNull();
+    expect(menus(render(finance({ expenditures: [{ ...row, canAttachReceipt: false }] })))).toBe(0);
+    TestBed.resetTestingModule();
+    expect(menus(render(finance({ expenditures: [{ ...row, canAttachReceipt: true }] })))).toBe(1); // Attach receipt
     TestBed.resetTestingModule();
     const attached = render(finance({ expenditures: [{ ...row, canAttachReceipt: false, receiptName: 'lunch.pdf' }] }));
-    expect(attached.querySelector('input[type=file]')).toBeNull();
+    expect(menus(attached)).toBe(1); // View receipt
     expect(attached.textContent).toContain('Receipt: lunch.pdf');
   });
 
-  it('shows a Decide button only when the budget says the caller may decide', () => {
+  it('shows the budget menu only when the budget allows an action', () => {
     const b = { id: 'b1', activityId: 'a1', activityTitle: 'Outreach', ministryId: 'm1', ministryName: 'Evangelism', requestedAmount: 100, status: 'SUBMITTED' as const,
       justification: 'Food', requestedBy: person, createdAt: '2026-12-01T10:00:00Z', can: { edit: false, submit: false, decide: true } };
-    expect(labels(render(finance({ budgets: [b] })))).toEqual(['Decide']);
+    expect(menus(render(finance({ budgets: [b] })))).toBe(1);
+    TestBed.resetTestingModule();
+    expect(menus(render(finance({ budgets: [{ ...b, can: { edit: false, submit: false, decide: false } }] })))).toBe(0);
   });
 });

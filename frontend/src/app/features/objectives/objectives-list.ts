@@ -13,10 +13,12 @@ import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { OBJECTIVE_STATUS_CLASS, ObjectiveDetail, ObjectiveSummary, ObjectivesApi } from './objectives.api';
 import { ObjectiveFormDialog } from './objective-dialogs';
 import { ExportMenu } from '../exports/export-menu';
+import { RowAction, RowActions } from '../../shared/components/row-actions';
+import { PAGE_SIZE, Pager } from '../../shared/components/pager';
 
 @Component({
   selector: 'app-objectives-list',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, ExportMenu],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, ExportMenu, Pager, RowActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
@@ -33,11 +35,11 @@ import { ExportMenu } from '../exports/export-menu';
         <table class="w-full text-left text-sm">
           <caption class="sr-only">Objectives</caption>
           <thead class="border-b border-line text-xs uppercase text-muted"><tr>
-            <th scope="col" class="p-3">Objective</th><th scope="col" class="p-3">Owner</th><th scope="col" class="p-3">Period</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Progress</th></tr></thead>
+            <th scope="col" class="p-3">Objective</th><th scope="col" class="p-3">Owner</th><th scope="col" class="p-3">Period</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Progress</th><th scope="col" class="p-3 text-right"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            @if (loading()) { @for (i of [1,2,3]; track i) { <tr><td colspan="5" class="p-3"><div class="skeleton h-6"></div></td></tr> } }
-            @else if (error()) { <tr><td colspan="5" class="p-8 text-center text-danger" role="alert">{{ error() }} <button type="button" class="ml-2 underline" (click)="load()">Retry</button></td></tr> }
-            @else if (page()?.items?.length === 0) { <tr><td colspan="5" class="p-10 text-center text-muted">No objectives found.</td></tr> }
+            @if (loading()) { @for (i of [1,2,3]; track i) { <tr><td colspan="6" class="p-3"><div class="skeleton h-6"></div></td></tr> } }
+            @else if (error()) { <tr><td colspan="6" class="p-8 text-center text-danger" role="alert">{{ error() }} <button type="button" class="ml-2 underline" (click)="load()">Retry</button></td></tr> }
+            @else if (page()?.items?.length === 0) { <tr><td colspan="6" class="p-10 text-center text-muted">No objectives found.</td></tr> }
             @else {
               @for (o of page()?.items; track o.id) {
                 <tr class="border-b border-line last:border-0 hover:bg-brand/5">
@@ -52,25 +54,20 @@ import { ExportMenu } from '../exports/export-menu';
                       <span class="text-xs text-muted">{{ o.progressPercent }}%</span>
                     } @else { <span class="text-xs text-muted">{{ o.indicatorCount ? 'No measurements yet' : 'No indicators' }}</span> }
                   </td>
+                                  <td class="p-3 text-right"><app-row-actions [items]="actions(o)" label="Actions for this objective" /></td>
                 </tr>
               }
             }
           </tbody>
         </table>
       </div>
-      @if (page(); as p) {
-        <nav class="flex items-center justify-between text-sm" aria-label="Pagination">
-          <span class="text-muted">{{ p.totalItems }} objective{{ p.totalItems === 1 ? '' : 's' }}</span>
-          <div class="flex items-center gap-2">
-            <button type="button" class="btn-ghost" [disabled]="p.page === 0" (click)="go(p.page - 1)">Previous</button>
-            <span>Page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
-            <button type="button" class="btn-ghost" [disabled]="p.page + 1 >= p.totalPages" (click)="go(p.page + 1)">Next</button>
-          </div>
-        </nav>
-      }
+      @if (page(); as p) { <app-pager [page]="p.page" [total]="p.totalItems" noun="objective" (pageChange)="go($event)" /> }
     </section>`,
 })
 export class ObjectivesList {
+  protected actions(o: { id: string }): RowAction[] {
+    return [{ label: 'Open', run: () => void this.router.navigate(['/objectives', o.id]) }];
+  }
   private readonly api = inject(ObjectivesApi);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -103,7 +100,7 @@ export class ObjectivesList {
   protected load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.list({ q: this.search.value.trim(), scope: this.scope.value, status: this.status.value, page: this.pageIndex, size: 15 }).subscribe({
+    this.api.list({ q: this.search.value.trim(), scope: this.scope.value, status: this.status.value, page: this.pageIndex, size: PAGE_SIZE }).subscribe({
       next: p => { this.page.set(p); this.loading.set(false); },
       error: e => { this.error.set(errorMessage(e)); this.loading.set(false); },
     });

@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastService } from '../../core/services/toast.service';
+import { Pager, slicePage } from '../../shared/components/pager';
+import { RowAction, RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
 import { TextPromptData, TextPromptDialog, TextPromptResult } from '../activities/activity-dialogs';
 import { AttendanceApi, AttendanceSession, AttendanceSummary } from './attendance.api';
@@ -10,7 +12,7 @@ import { NamedAttendanceDialog, SessionDialog } from './attendance-dialogs';
 /** Attendance sessions for an activity. Rendered nothing for people without access to the figures. */
 @Component({
   selector: 'app-activity-attendance',
-  imports: [DatePipe],
+  imports: [DatePipe, Pager, RowActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (s(); as d) {
@@ -32,20 +34,19 @@ import { NamedAttendanceDialog, SessionDialog } from './attendance-dialogs';
               <th scope="col" class="p-3">Date</th><th scope="col" class="p-3">Total</th><th scope="col" class="p-3">Visitors</th><th scope="col" class="p-3">First-timers</th>
               <th scope="col" class="p-3">Volunteers</th><th scope="col" class="p-3">Recorded by</th><th scope="col" class="p-3"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
-              @for (x of d.sessions; track x.id) {
+              @for (x of sessionRows(d.sessions); track x.id) {
                 <tr class="border-b border-line last:border-0" [class.opacity-60]="x.voided">
                   <td class="p-3 whitespace-nowrap">{{ x.sessionDate | date: 'mediumDate' }}@if (x.title) { <span class="text-muted"> · {{ x.title }}</span> }
                     @if (x.voided) { <p class="text-xs text-danger">Voided: {{ x.voidReason }}</p> }</td>
                   <td class="p-3" [class.line-through]="x.voided">{{ x.total }}</td><td class="p-3">{{ x.visitors }}</td><td class="p-3">{{ x.firstTimers }}</td>
                   <td class="p-3">{{ x.volunteers }}</td><td class="p-3">{{ x.recordedBy.name }}</td>
-                  <td class="p-3 text-right whitespace-nowrap">
-                    @if (d.canViewIndividual) { <button type="button" class="btn-ghost" (click)="names(x)">Names</button> }
-                    @if (x.canVoid) { <button type="button" class="btn-ghost" (click)="voidIt(x)">Void</button> }</td>
+                  <td class="p-3 text-right"><app-row-actions [items]="actions(x, d.canViewIndividual)" [label]="'Actions for the session on ' + (x.sessionDate | date: 'mediumDate')" /></td>
                 </tr>
               } @empty { <tr><td colspan="7" class="p-4 text-muted">No attendance has been recorded yet.</td></tr> }
             </tbody>
           </table>
         </div>
+        <div class="border-t border-line p-3"><app-pager [page]="sPage()" [total]="d.sessions.length" noun="session" (pageChange)="sPage.set($event)" /></div>
       </div>
     }`,
 })
@@ -56,6 +57,15 @@ export class ActivityAttendancePanel {
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   protected readonly s = signal<AttendanceSummary | null>(null);
+
+  protected readonly sPage = signal(0);
+  protected sessionRows(all: AttendanceSession[]): AttendanceSession[] { return slicePage(all, this.sPage()); }
+  protected actions(x: AttendanceSession, canNames: boolean): RowAction[] {
+    return [
+      { label: 'View names', hidden: !canNames, run: () => this.names(x) },
+      { label: 'Void session', danger: true, hidden: !x.canVoid, run: () => this.voidIt(x) },
+    ];
+  }
 
   constructor() { effect(() => this.load(this.activityId())); }
 

@@ -86,3 +86,12 @@ body {
 .btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--color-brand) 6%, transparent); }
 .card { border-radius: 0.75rem; border: 1px solid var(--color-line); background: var(--color-surface); }
 .badge { display: inline-block; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.72rem; font-weight: 600; }
+
+/* Drop-downs: the native <select> stays as the form control but is hidden; SelectEnhancer shows a styled trigger and list instead. */
+.select-native-hidden { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; overflow: hidden; }
+.select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-align: left; cursor: pointer; min-height: 2.5rem; }
+.select-trigger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-line)); }
+.select-trigger[aria-expanded="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.select-trigger:disabled { opacity: 0.6; cursor: not-allowed; }
+.select-trigger[aria-invalid="true"] { border-color: var(--color-danger); }
+.opt-active { background: color-mix(in srgb, var(--color-brand) 10%, transparent); }

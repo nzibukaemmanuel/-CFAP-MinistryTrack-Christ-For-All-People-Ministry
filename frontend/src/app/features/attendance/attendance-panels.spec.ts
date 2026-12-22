@@ -25,19 +25,23 @@ function renderAttendance(api: Partial<AttendanceApi>): HTMLElement {
   return f.nativeElement as HTMLElement;
 }
 
-const labels = (el: HTMLElement) => [...el.querySelectorAll('button')].map(b => b.textContent!.trim());
+const labels = (el: HTMLElement) => [...el.querySelectorAll('button:not([aria-haspopup=menu])')].map(b => b.textContent!.trim()).filter(t => t !== 'Previous' && t !== 'Next');
+const menus = (el: HTMLElement) => el.querySelectorAll('button[aria-haspopup=menu]').length;
 
 describe('ActivityAttendancePanel', () => {
   it('shows figures and only the actions the server allows', () => {
     const el = renderAttendance({ summary: () => of(summary()) });
     expect(el.textContent).toContain('Total attendance');
     expect(labels(el)).toEqual([]);
+    expect(menus(el)).toBe(0);
   });
 
   it('offers recording, names and void when permitted', () => {
     const s = summary({ canRecord: true, canViewIndividual: true });
     s.sessions[0].canVoid = true;
-    expect(labels(renderAttendance({ summary: () => of(s) }))).toEqual(['Record attendance', 'Names', 'Void']);
+    const el = renderAttendance({ summary: () => of(s) });
+    expect(labels(el)).toEqual(['Record attendance']);
+    expect(menus(el)).toBe(1); // names and void live in the row's kebab menu
   });
 
   it('renders nothing when the server refuses access', () => {

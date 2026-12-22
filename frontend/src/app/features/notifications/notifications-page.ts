@@ -6,10 +6,11 @@ import { Router } from '@angular/router';
 import { PageResponse } from '../../core/models/api.models';
 import { errorMessage } from '../../shared/util/errors';
 import { AppNotification, NotificationsApi, notificationLink, NotificationPreferences } from './notifications.api';
+import { PAGE_SIZE, Pager } from '../../shared/components/pager';
 
 @Component({
   selector: 'app-notifications-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-3xl space-y-4">
@@ -50,16 +51,7 @@ import { AppNotification, NotificationsApi, notificationLink, NotificationPrefer
           </ul>
         }
       </div>
-      @if (page(); as p) {
-        <nav class="flex items-center justify-between text-sm" aria-label="Pagination">
-          <span class="text-muted">{{ p.totalItems }} notification{{ p.totalItems === 1 ? '' : 's' }}</span>
-          <div class="flex items-center gap-2">
-            <button type="button" class="btn-ghost" [disabled]="p.page === 0" (click)="go(p.page - 1)">Previous</button>
-            <span>Page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
-            <button type="button" class="btn-ghost" [disabled]="p.page + 1 >= p.totalPages" (click)="go(p.page + 1)">Next</button>
-          </div>
-        </nav>
-      }
+      @if (page(); as p) { <app-pager [page]="p.page" [total]="p.totalItems" noun="notification" (pageChange)="go($event)" /> }
     </section>`,
 })
 export class NotificationsPage {
@@ -87,7 +79,7 @@ export class NotificationsPage {
 
   protected load(): void {
     this.loading.set(true);
-    this.api.list(this.pageNo, 20, this.unreadOnly.value).subscribe({
+    this.api.list(this.pageNo, PAGE_SIZE, this.unreadOnly.value).subscribe({
       next: p => { this.page.set(p); this.error.set(null); this.loading.set(false); },
       error: e => { this.error.set(errorMessage(e)); this.loading.set(false); },
     });

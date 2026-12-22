@@ -4,6 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PageResponse } from '../../core/models/api.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PAGE_SIZE, Pager } from '../../shared/components/pager';
+import { RowAction, RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
 import { FeedbackApi, FeedbackCategory, FeedbackItem } from './feedback.api';
 
@@ -12,7 +14,7 @@ const LABELS: Record<FeedbackCategory, string> = { SUGGESTION: 'Suggestion', PRO
 /** Everyone can send feedback to church leadership (optionally anonymously). People with FEEDBACK_VIEW also see the inbox. */
 @Component({
   selector: 'app-feedback-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, Pager, RowActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-3xl space-y-6">
@@ -45,13 +47,14 @@ const LABELS: Record<FeedbackCategory, string> = { SUGGESTION: 'Suggestion', PRO
             @for (f of page()?.items; track f.id) {
               <li class="space-y-1 p-4 text-sm">
                 <div class="flex flex-wrap items-center gap-2"><span class="badge">{{ label(f.category) }}</span><strong>{{ f.subject }}</strong>
-                  @if (f.status === 'REVIEWED') { <span class="text-xs text-muted">Reviewed by {{ f.reviewedBy }}</span> }</div>
+                  @if (f.status === 'REVIEWED') { <span class="text-xs text-muted">Reviewed by {{ f.reviewedBy }}</span> }
+                  <span class="ml-auto"><app-row-actions [items]="actions(f)" label="Actions for this feedback" /></span></div>
                 <p class="whitespace-pre-line">{{ f.message }}</p>
                 <p class="text-xs text-muted">{{ f.from ?? 'Anonymous' }} · {{ f.createdAt | date: 'medium' }}</p>
-                @if (f.status === 'NEW') { <button type="button" class="btn-ghost" (click)="markReviewed(f)">Mark as reviewed</button> }
               </li>
             } @empty { <li class="p-4 text-muted">No feedback here.</li> }
           </ul>
+          @if (page(); as p) { <div class="border-t border-line p-3"><app-pager [page]="p.page" [total]="p.totalItems" noun="message" (pageChange)="go($event)" /></div> }
         </div>
       }
     </section>`,
@@ -90,10 +93,15 @@ export class FeedbackPage {
     });
   }
 
-  protected filter(ev: Event): void { this.status = (ev.target as HTMLSelectElement).value; this.load(); }
+  private pageNo = 0;
+  protected go(p: number): void { this.pageNo = p; this.load(); }
+  protected actions(f: FeedbackItem): RowAction[] {
+    return [{ label: 'Mark as reviewed', hidden: f.status !== 'NEW', run: () => this.markReviewed(f) }];
+  }
+  protected filter(ev: Event): void { this.status = (ev.target as HTMLSelectElement).value; this.pageNo = 0; this.load(); }
 
   private load(): void {
-    this.api.list(this.status, 0, 50).subscribe({ next: p => { this.page.set(p); this.inboxError.set(null); }, error: e => this.inboxError.set(errorMessage(e)) });
+    this.api.list(this.status, this.pageNo, PAGE_SIZE).subscribe({ next: p => { this.page.set(p); this.inboxError.set(null); }, error: e => this.inboxError.set(errorMessage(e)) });
   }
 
   protected markReviewed(f: FeedbackItem): void {

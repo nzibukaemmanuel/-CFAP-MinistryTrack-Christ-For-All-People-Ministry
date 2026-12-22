@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
+import { Pager, slicePage } from '../../shared/components/pager';
+import { RowAction, RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
 import { Category, Member, MemberRole, MinistriesApi, Ministry } from './ministries.api';
 import { MinistryPerformance } from './ministry-performance';
@@ -16,7 +18,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
 
 @Component({
   selector: 'app-ministry-detail',
-  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel, MinistryParticipation, MinistryOutreach, ExportMenu],
+  imports: [DatePipe, RouterLink, MinistryPerformance, MinistryFinancePanel, MinistryParticipation, MinistryOutreach, ExportMenu, Pager, RowActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-5xl space-y-5">
@@ -94,7 +96,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
                 } @else if (members().length === 0) {
                   <tr><td colspan="5" class="p-8 text-center text-muted">No members yet.</td></tr>
                 } @else {
-                  @for (p of members(); track p.userId) {
+                  @for (p of memberRows(); track p.userId) {
                     <tr class="border-b border-line last:border-0" [class.opacity-60]="p.leftOn">
                       <td class="p-3 font-medium">{{ p.name }}</td>
                       <td class="p-3">
@@ -107,11 +109,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
                       <td class="p-3 text-muted">{{ p.joinedOn | date: 'mediumDate' }}@if (p.leftOn) { &ndash; left {{ p.leftOn | date: 'mediumDate' }} }</td>
                       @if (m.canManageMembers) {
                         <td class="p-3 text-muted">{{ p.email }}@if (p.phone) {<br />{{ p.phone }}}</td>
-                        <td class="p-3 text-right">
-                          @if (!p.leftOn && p.memberRole !== 'LEADER') {
-                            <button type="button" class="btn-ghost" (click)="remove(m, p)" [attr.aria-label]="'Remove ' + p.name">Remove</button>
-                          }
-                        </td>
+                        <td class="p-3 text-right"><app-row-actions [items]="memberActions(m, p)" [label]="'Actions for ' + p.name" /></td>
                       }
                     </tr>
                   }
@@ -119,6 +117,7 @@ import { AddMemberDialog, AssignLeaderDialog, MinistryFormDialog } from './minis
               </tbody>
             </table>
           </div>
+          <div class="border-t border-line p-3"><app-pager [page]="memberPage()" [total]="members().length" noun="member" (pageChange)="memberPage.set($event)" /></div>
         </div>
       }
     </section>`,
@@ -133,6 +132,11 @@ export class MinistryDetail {
   private readonly toast = inject(ToastService);
   protected readonly ministry = signal<Ministry | null>(null);
   protected readonly members = signal<Member[]>([]);
+  protected readonly memberPage = signal(0);
+  protected memberRows(): Member[] { return slicePage(this.members(), this.memberPage()); }
+  protected memberActions(m: Ministry, p: Member): RowAction[] {
+    return [{ label: 'Remove from department', danger: true, hidden: !!p.leftOn || p.memberRole === 'LEADER', run: () => this.remove(m, p) }];
+  }
   protected readonly loading = signal(true);
   protected readonly membersLoading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -164,7 +168,7 @@ export class MinistryDetail {
   private loadMembers(): void {
     this.membersLoading.set(true);
     this.api.members(this.id(), this.includeFormer()).subscribe({
-      next: p => { this.members.set(p.items); this.membersLoading.set(false); },
+      next: p => { this.members.set(p.items); this.memberPage.set(0); this.membersLoading.set(false); },
       error: e => { this.toast.error(errorMessage(e)); this.membersLoading.set(false); },
     });
   }

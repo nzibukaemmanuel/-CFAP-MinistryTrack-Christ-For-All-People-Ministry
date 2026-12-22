@@ -2,6 +2,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastService } from '../../core/services/toast.service';
+import { Pager, slicePage } from '../../shared/components/pager';
+import { RowAction, RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
 import { TextPromptData, TextPromptDialog, TextPromptResult } from '../activities/activity-dialogs';
 import { BudgetDecisionDialog, BudgetDialog, ExpenditureDialog } from './finance-dialogs';
@@ -10,7 +12,7 @@ import { ActivityFinance, BUDGET_STATUS_CLASS, BUDGET_STATUS_LABEL, Budget, Expe
 /** Budget requests, spending and the budget-vs-spent summary for one activity. Only rendered for people with a finance role. */
 @Component({
   selector: 'app-activity-finance',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, Pager, RowActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card">
@@ -39,9 +41,7 @@ import { ActivityFinance, BUDGET_STATUS_CLASS, BUDGET_STATUS_LABEL, Budget, Expe
                 <span>{{ b.requestedAmount | currency: d.currency : 'symbol-narrow' : '1.0-2' }} requested by {{ b.requestedBy.name }}
                   @if (b.approvedAmount !== undefined && b.approvedAmount !== null) { · approved {{ b.approvedAmount | currency: d.currency : 'symbol-narrow' : '1.0-2' }} }</span>
                 <span class="flex items-center gap-2"><span class="badge" [class]="cls[b.status]">{{ label[b.status] }}</span>
-                  @if (b.can.edit) { <button type="button" class="btn-ghost" (click)="edit(b)">Edit</button> }
-                  @if (b.can.submit) { <button type="button" class="btn-primary" (click)="submit(b)">Submit</button> }
-                  @if (b.can.decide) { <button type="button" class="btn-primary" (click)="decide(b)">Decide</button> }</span>
+                  <app-row-actions [items]="budgetActions(b)" label="Actions for this budget request" /></span>
               </div>
               <p class="text-muted">{{ b.justification }}</p>
               @if (b.decisionComments) { <p class="text-muted">Decision note: {{ b.decisionComments }}</p> }
@@ -56,26 +56,23 @@ import { ActivityFinance, BUDGET_STATUS_CLASS, BUDGET_STATUS_LABEL, Budget, Expe
               <th scope="col" class="p-3">Date</th><th scope="col" class="p-3">Category</th><th scope="col" class="p-3">Description</th>
               <th scope="col" class="p-3 text-right">Amount</th><th scope="col" class="p-3">Recorded by</th><th scope="col" class="p-3"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
-              @for (e of d.expenditures; track e.id) {
+              @for (e of spendRows(d.expenditures); track e.id) {
                 <tr class="border-b border-line last:border-0" [class.opacity-60]="e.voided">
                   <td class="p-3 whitespace-nowrap">{{ e.spentOn | date: 'mediumDate' }}</td><td class="p-3">{{ e.categoryName }}</td>
                   <td class="p-3">{{ e.description }}
                     @if (e.paymentReference) { <span class="text-muted"> · ref {{ e.paymentReference }}</span> }
                     @if (e.overspendExplanation) { <p class="text-xs text-warning">Overspend: {{ e.overspendExplanation }}</p> }
-                    @if (e.receiptName) { <p class="text-xs"><button type="button" class="text-brand underline" (click)="receipt(e)">Receipt: {{ e.receiptName }}</button></p> }
-                    @else if (e.canAttachReceipt) {
-                      <p class="text-xs"><label class="cursor-pointer text-brand underline">Attach receipt
-                        <input type="file" class="sr-only" [attr.aria-label]="'Attach receipt for ' + e.description" accept=".pdf,.png,.jpg,.jpeg" (change)="attach(e, $event)" /></label></p>
-                    }
+                    @if (e.receiptName) { <p class="text-xs text-muted">Receipt: {{ e.receiptName }}</p> }
                     @if (e.voided) { <p class="text-xs text-danger">Voided by {{ e.voidedBy?.name }}: {{ e.voidReason }}</p> }</td>
                   <td class="p-3 text-right" [class.line-through]="e.voided">{{ e.amount | currency: d.currency : 'symbol-narrow' : '1.0-2' }}</td>
                   <td class="p-3">{{ e.recordedBy.name }}</td>
-                  <td class="p-3 text-right">@if (e.canVoid) { <button type="button" class="btn-ghost" (click)="voidIt(e)">Void</button> }</td>
+                  <td class="p-3 text-right"><app-row-actions [items]="spendActions(e)" label="Actions for this spending entry" /></td>
                 </tr>
               } @empty { <tr><td colspan="6" class="p-4 text-muted">No spending has been recorded.</td></tr> }
             </tbody>
           </table>
         </div>
+        <div class="border-t border-line p-3"><app-pager [page]="spendPage()" [total]="d.expenditures.length" noun="entry" (pageChange)="spendPage.set($event)" /></div>
       }
     </div>`,
 })
@@ -89,6 +86,31 @@ export class ActivityFinancePanel {
   protected readonly error = signal<string | null>(null);
   protected readonly label = BUDGET_STATUS_LABEL;
   protected readonly cls = BUDGET_STATUS_CLASS;
+
+  protected readonly spendPage = signal(0);
+  protected spendRows(all: Expenditure[]): Expenditure[] { return slicePage(all, this.spendPage()); }
+  protected budgetActions(b: Budget): RowAction[] {
+    return [
+      { label: 'Edit', hidden: !b.can.edit, run: () => this.edit(b) },
+      { label: 'Submit for decision', hidden: !b.can.submit, run: () => this.submit(b) },
+      { label: 'Record decision', hidden: !b.can.decide, run: () => this.decide(b) },
+    ];
+  }
+  protected spendActions(e: Expenditure): RowAction[] {
+    return [
+      { label: 'View receipt', hidden: !e.receiptName, run: () => this.receipt(e) },
+      { label: 'Attach receipt', hidden: !!e.receiptName || !e.canAttachReceipt, run: () => this.pickReceipt(e) },
+      { label: 'Void spending', danger: true, hidden: !e.canVoid, run: () => this.voidIt(e) },
+    ];
+  }
+  /** Opens the file picker for a receipt (the menu item has no visible file field of its own). */
+  private pickReceipt(e: Expenditure): void {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,.png,.jpg,.jpeg';
+    input.addEventListener('change', ev => this.attach(e, ev));
+    input.click();
+  }
 
   constructor() { effect(() => this.load(this.activityId())); }
 

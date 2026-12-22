@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DomTranslator } from './core/i18n/dom-translator';
+import { SelectEnhancer } from './shared/components/select-enhancer';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -9,5 +10,8 @@ import { RouterOutlet } from '@angular/router';
   template: '<router-outlet />',
 })
 export class App {
-  constructor() { inject(DomTranslator).start(); }
+  constructor() {
+    inject(SelectEnhancer).start();
+    inject(DomTranslator).start();
+  }
 }

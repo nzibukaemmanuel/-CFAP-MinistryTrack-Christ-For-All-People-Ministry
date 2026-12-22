@@ -10,10 +10,11 @@ import { ToastService } from '../../core/services/toast.service';
 import { errorMessage } from '../../shared/util/errors';
 import { Category, MinistriesApi, Ministry } from './ministries.api';
 import { MinistryFormDialog } from './ministry-dialogs';
+import { PAGE_SIZE, Pager } from '../../shared/components/pager';
 
 @Component({
   selector: 'app-ministries-list',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
@@ -61,16 +62,7 @@ import { MinistryFormDialog } from './ministry-dialogs';
         </ul>
       }
 
-      @if (page(); as p) {
-        <nav class="flex items-center justify-between text-sm" aria-label="Pagination">
-          <span class="text-muted">{{ p.totalItems }} ministr{{ p.totalItems === 1 ? 'y' : 'ies' }}</span>
-          <div class="flex items-center gap-2">
-            <button type="button" class="btn-ghost" [disabled]="p.page === 0" (click)="go(p.page - 1)">Previous</button>
-            <span>Page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
-            <button type="button" class="btn-ghost" [disabled]="p.page + 1 >= p.totalPages" (click)="go(p.page + 1)">Next</button>
-          </div>
-        </nav>
-      }
+      @if (page(); as p) { <app-pager [page]="p.page" [total]="p.totalItems" noun="department" (pageChange)="go($event)" /> }
     </section>`,
 })
 export class MinistriesList {
@@ -102,7 +94,7 @@ export class MinistriesList {
   protected load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.list({ q: this.search.value.trim(), status: this.status.value, categoryId: this.category.value, page: this.pageIndex, size: 12 }).subscribe({
+    this.api.list({ q: this.search.value.trim(), status: this.status.value, categoryId: this.category.value, page: this.pageIndex, size: PAGE_SIZE }).subscribe({
       next: p => { this.page.set(p); this.loading.set(false); },
       error: e => { this.error.set(errorMessage(e)); this.loading.set(false); },
     });

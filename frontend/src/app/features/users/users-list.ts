@@ -9,13 +9,15 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PageResponse } from '../../core/models/api.models';
+import { Pager, PAGE_SIZE } from '../../shared/components/pager';
+import { RowAction, RowActions } from '../../shared/components/row-actions';
 import { errorMessage } from '../../shared/util/errors';
 import { TempPasswordDialog, UserFormDialog } from './user-dialogs';
 import { UsersApi } from './users.api';
 
 @Component({
   selector: 'app-users-list',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, Pager, RowActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
@@ -51,21 +53,22 @@ import { UsersApi } from './users.api';
         <table class="w-full text-left text-sm">
           <caption class="sr-only">User accounts</caption>
           <thead class="border-b border-line text-xs uppercase text-muted">
-            <tr><th scope="col" class="p-3">Name</th><th scope="col" class="p-3">Roles</th><th scope="col" class="p-3">Status</th>
+            <tr><th scope="col" class="p-3">Name</th><th scope="col" class="p-3">Email</th><th scope="col" class="p-3">Roles</th><th scope="col" class="p-3">Status</th>
                 <th scope="col" class="p-3">Last sign-in</th><th scope="col" class="p-3 text-right">Actions</th></tr>
           </thead>
           <tbody>
             @if (loading()) {
-              @for (i of skeleton; track i) { <tr><td colspan="5" class="p-3"><div class="skeleton h-6 w-full"></div></td></tr> }
+              @for (i of skeleton; track i) { <tr><td colspan="6" class="p-3"><div class="skeleton h-6 w-full"></div></td></tr> }
             } @else if (error()) {
-              <tr><td colspan="5" class="p-6 text-center text-danger" role="alert">{{ error() }}
+              <tr><td colspan="6" class="p-6 text-center text-danger" role="alert">{{ error() }}
                 <button type="button" class="ml-2 underline" (click)="load()">Retry</button></td></tr>
             } @else if (page()?.items?.length === 0) {
-              <tr><td colspan="5" class="p-8 text-center text-muted">No users match your filters.</td></tr>
+              <tr><td colspan="6" class="p-8 text-center text-muted">No users match your filters.</td></tr>
             } @else {
               @for (u of page()?.items; track u.id) {
                 <tr class="border-b border-line last:border-0">
-                  <td class="p-3"><div class="font-medium">{{ u.firstName }} {{ u.lastName }}</div><div class="text-xs text-muted">{{ u.email }}</div></td>
+                  <td class="p-3 font-medium">{{ u.firstName }} {{ u.lastName }}</td>
+                  <td class="p-3 text-muted">{{ u.email }}</td>
                   <td class="p-3">
                     @for (r of u.roles; track r) { <span class="badge mr-1 bg-brand/10 text-brand dark:text-white">{{ roleName(r) }}</span> }
                   </td>
@@ -74,13 +77,7 @@ import { UsersApi } from './users.api';
                     @else { <span class="badge bg-danger/15 text-danger">Deactivated</span> }
                   </td>
                   <td class="p-3 text-muted">{{ u.lastLoginAt ? (u.lastLoginAt | date: 'medium') : 'Never' }}</td>
-                  <td class="p-3 text-right whitespace-nowrap">
-                    <button type="button" class="btn-ghost" (click)="edit(u)" [attr.aria-label]="'Edit ' + u.email">Edit</button>
-                    @if (u.id !== me()?.id) {
-                      <button type="button" class="btn-ghost ml-1" (click)="toggle(u)"
-                              [attr.aria-label]="(u.enabled ? 'Deactivate ' : 'Activate ') + u.email">{{ u.enabled ? 'Deactivate' : 'Activate' }}</button>
-                    }
-                  </td>
+                  <td class="p-3 text-right"><app-row-actions [items]="actions(u)" [label]="'Actions for ' + u.email" /></td>
                 </tr>
               }
             }
@@ -88,16 +85,7 @@ import { UsersApi } from './users.api';
         </table>
       </div>
 
-      @if (page(); as p) {
-        <nav class="flex items-center justify-between text-sm" aria-label="Pagination">
-          <span class="text-muted">{{ p.totalItems }} user{{ p.totalItems === 1 ? '' : 's' }}</span>
-          <div class="flex items-center gap-2">
-            <button type="button" class="btn-ghost" [disabled]="p.page === 0" (click)="go(p.page - 1)">Previous</button>
-            <span>Page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
-            <button type="button" class="btn-ghost" [disabled]="p.page + 1 >= p.totalPages" (click)="go(p.page + 1)">Next</button>
-          </div>
-        </nav>
-      }
+      @if (page(); as p) { <app-pager [page]="p.page" [total]="p.totalItems" noun="user" (pageChange)="go($event)" /> }
     </section>`,
 })
 export class UsersList {
@@ -135,10 +123,17 @@ export class UsersList {
     this.error.set(null);
     const s = this.status.value;
     this.api.list({ q: this.search.value.trim(), role: this.role.value, enabled: s === '' ? null : s === 'true',
-                    page: this.pageIndex, size: 15 }).subscribe({
+                    page: this.pageIndex, size: PAGE_SIZE }).subscribe({
       next: p => { this.page.set(p); this.loading.set(false); },
       error: e => { this.error.set(errorMessage(e)); this.loading.set(false); },
     });
+  }
+
+  protected actions(u: User): RowAction[] {
+    return [
+      { label: 'Edit', run: () => this.edit(u) },
+      { label: u.enabled ? 'Deactivate' : 'Activate', danger: u.enabled, hidden: u.id === this.me()?.id, run: () => this.toggle(u) },
+    ];
   }
 
   protected go(p: number): void { this.pageIndex = p; this.load(); }

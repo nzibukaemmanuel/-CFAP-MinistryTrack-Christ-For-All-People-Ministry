@@ -13,10 +13,12 @@ import { MinistriesApi, Ministry } from '../ministries/ministries.api';
 import { ActivitiesApi, ActivityCategory, ActivityDetail, ActivitySummary, STATUS_CLASS, STATUS_LABEL } from './activities.api';
 import { ActivityFormDialog } from './activity-dialogs';
 import { ExportMenu } from '../exports/export-menu';
+import { RowAction, RowActions } from '../../shared/components/row-actions';
+import { PAGE_SIZE, Pager } from '../../shared/components/pager';
 
 @Component({
   selector: 'app-activities-list',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, ExportMenu],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, ExportMenu, Pager, RowActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
@@ -47,15 +49,15 @@ import { ExportMenu } from '../exports/export-menu';
         <table class="w-full text-left text-sm">
           <caption class="sr-only">Activities</caption>
           <thead class="border-b border-line text-xs uppercase text-muted">
-            <tr><th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Department</th><th scope="col" class="p-3">When</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Progress</th></tr>
+            <tr><th scope="col" class="p-3">Activity</th><th scope="col" class="p-3">Department</th><th scope="col" class="p-3">When</th><th scope="col" class="p-3">Status</th><th scope="col" class="p-3">Progress</th><th scope="col" class="p-3 text-right"><span class="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             @if (loading()) {
-              @for (i of [1,2,3,4]; track i) { <tr><td colspan="5" class="p-3"><div class="skeleton h-6"></div></td></tr> }
+              @for (i of [1,2,3,4]; track i) { <tr><td colspan="6" class="p-3"><div class="skeleton h-6"></div></td></tr> }
             } @else if (error()) {
-              <tr><td colspan="5" class="p-8 text-center text-danger" role="alert">{{ error() }} <button type="button" class="ml-2 underline" (click)="load()">Retry</button></td></tr>
+              <tr><td colspan="6" class="p-8 text-center text-danger" role="alert">{{ error() }} <button type="button" class="ml-2 underline" (click)="load()">Retry</button></td></tr>
             } @else if (page()?.items?.length === 0) {
-              <tr><td colspan="5" class="p-10 text-center text-muted">No activities match these filters.</td></tr>
+              <tr><td colspan="6" class="p-10 text-center text-muted">No activities match these filters.</td></tr>
             } @else {
               @for (a of page()?.items; track a.id) {
                 <tr class="border-b border-line last:border-0 hover:bg-brand/5">
@@ -69,6 +71,7 @@ import { ExportMenu } from '../exports/export-menu';
                       <div class="h-full bg-brand" [style.width.%]="a.progressPercent"></div></div>
                     <span class="text-xs text-muted">{{ a.progressPercent }}%</span>
                   </td>
+                                  <td class="p-3 text-right"><app-row-actions [items]="actions(a)" label="Actions for this activity" /></td>
                 </tr>
               }
             }
@@ -76,19 +79,13 @@ import { ExportMenu } from '../exports/export-menu';
         </table>
       </div>
 
-      @if (page(); as p) {
-        <nav class="flex items-center justify-between text-sm" aria-label="Pagination">
-          <span class="text-muted">{{ p.totalItems }} activit{{ p.totalItems === 1 ? 'y' : 'ies' }}</span>
-          <div class="flex items-center gap-2">
-            <button type="button" class="btn-ghost" [disabled]="p.page === 0" (click)="go(p.page - 1)">Previous</button>
-            <span>Page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
-            <button type="button" class="btn-ghost" [disabled]="p.page + 1 >= p.totalPages" (click)="go(p.page + 1)">Next</button>
-          </div>
-        </nav>
-      }
+      @if (page(); as p) { <app-pager [page]="p.page" [total]="p.totalItems" noun="activity" (pageChange)="go($event)" /> }
     </section>`,
 })
 export class ActivitiesList {
+  protected actions(a: { id: string }): RowAction[] {
+    return [{ label: 'Open', run: () => void this.router.navigate(['/activities', a.id]) }];
+  }
   private readonly api = inject(ActivitiesApi);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -125,7 +122,7 @@ export class ActivitiesList {
   protected load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.list({ q: this.search.value.trim(), ministryId: this.ministry.value, status: this.status.value, mine: this.mine.value, page: this.pageIndex, size: 15 }).subscribe({
+    this.api.list({ q: this.search.value.trim(), ministryId: this.ministry.value, status: this.status.value, mine: this.mine.value, page: this.pageIndex, size: PAGE_SIZE }).subscribe({
       next: p => { this.page.set(p); this.loading.set(false); },
       error: e => { this.error.set(errorMessage(e)); this.loading.set(false); },
     });

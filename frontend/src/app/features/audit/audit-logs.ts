@@ -6,6 +6,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { ApiResponse, PageResponse } from '../../core/models/api.models';
 import { errorMessage } from '../../shared/util/errors';
+import { PAGE_SIZE, Pager } from '../../shared/components/pager';
 
 interface AuditEntry {
   id: string; actorEmail: string | null; action: string; entityType: string; entityId: string | null;
@@ -14,7 +15,7 @@ interface AuditEntry {
 
 @Component({
   selector: 'app-audit-logs',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-6xl space-y-4">
@@ -48,16 +49,7 @@ interface AuditEntry {
           </tbody>
         </table>
       </div>
-      @if (page(); as p) {
-        <nav class="flex items-center justify-between text-sm" aria-label="Pagination">
-          <span class="text-muted">{{ p.totalItems }} entries</span>
-          <div class="flex items-center gap-2">
-            <button type="button" class="btn-ghost" [disabled]="p.page === 0" (click)="go(p.page - 1)">Previous</button>
-            <span>Page {{ p.page + 1 }} of {{ p.totalPages || 1 }}</span>
-            <button type="button" class="btn-ghost" [disabled]="p.page + 1 >= p.totalPages" (click)="go(p.page + 1)">Next</button>
-          </div>
-        </nav>
-      }
+      @if (page(); as p) { <app-pager [page]="p.page" [total]="p.totalItems" noun="entry" (pageChange)="go($event)" /> }
     </section>`,
 })
 export class AuditLogs {
@@ -84,7 +76,7 @@ export class AuditLogs {
   private load(): void {
     this.loading.set(true);
     this.error.set(null);
-    let params = new HttpParams().set('page', this.pageIndex).set('size', 20);
+    let params = new HttpParams().set('page', this.pageIndex).set('size', PAGE_SIZE);
     if (this.actor.value.trim()) params = params.set('actor', this.actor.value.trim());
     if (this.action.value) params = params.set('action', this.action.value);
     this.http.get<ApiResponse<PageResponse<AuditEntry>>>('/api/v1/audit-logs', { params }).pipe(map(r => r.data)).subscribe({
