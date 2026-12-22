@@ -62,6 +62,11 @@ import { ActivityFinance, BUDGET_STATUS_CLASS, BUDGET_STATUS_LABEL, Budget, Expe
                   <td class="p-3">{{ e.description }}
                     @if (e.paymentReference) { <span class="text-muted"> · ref {{ e.paymentReference }}</span> }
                     @if (e.overspendExplanation) { <p class="text-xs text-warning">Overspend: {{ e.overspendExplanation }}</p> }
+                    @if (e.receiptName) { <p class="text-xs"><button type="button" class="text-brand underline" (click)="receipt(e)">Receipt: {{ e.receiptName }}</button></p> }
+                    @else if (e.canAttachReceipt) {
+                      <p class="text-xs"><label class="cursor-pointer text-brand underline">Attach receipt
+                        <input type="file" class="sr-only" [attr.aria-label]="'Attach receipt for ' + e.description" accept=".pdf,.png,.jpg,.jpeg" (change)="attach(e, $event)" /></label></p>
+                    }
                     @if (e.voided) { <p class="text-xs text-danger">Voided by {{ e.voidedBy?.name }}: {{ e.voidReason }}</p> }</td>
                   <td class="p-3 text-right" [class.line-through]="e.voided">{{ e.amount | currency: d.currency : 'symbol-narrow' : '1.0-2' }}</td>
                   <td class="p-3">{{ e.recordedBy.name }}</td>
@@ -112,6 +117,13 @@ export class ActivityFinancePanel {
   protected spend(): void {
     this.dialog.open(ExpenditureDialog, { data: { activityId: this.activityId(), currency: this.f()!.currency, remaining: this.f()!.remaining }, width: '560px' }).afterClosed()
       .subscribe((r: Expenditure | undefined) => r && this.reload('Spending recorded.'));
+  }
+  protected receipt(e: Expenditure): void { this.api.downloadReceipt(e).subscribe({ error: err => this.toast.error(errorMessage(err)) }); }
+  protected attach(e: Expenditure, ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.api.attachReceipt(e.id, file).subscribe({ next: () => this.reload('Receipt attached.'), error: err => { input.value = ''; this.toast.error(errorMessage(err)); } });
   }
   protected voidIt(e: Expenditure): void {
     const data: TextPromptData = { title: 'Void this spending', label: 'Reason', required: true, confirmLabel: 'Void', danger: true, hint: 'The entry is kept for the record but no longer counts toward the total.' };

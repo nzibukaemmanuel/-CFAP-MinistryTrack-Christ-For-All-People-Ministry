@@ -43,11 +43,22 @@ describe('ActivityFinancePanel', () => {
     const el = render(finance({
       approved: 1000, spent: 1500, remaining: -500, overspent: true,
       expenditures: [{ id: 'e1', budgetId: 'b1', categoryId: 'c1', categoryName: 'Transport', amount: 200, spentOn: '2026-12-01', description: 'Bus', recordedBy: person,
-        recordedAt: '2026-12-01T10:00:00Z', voided: true, voidedBy: person, voidReason: 'Duplicate entry', canVoid: false }],
+        recordedAt: '2026-12-01T10:00:00Z', voided: true, voidedBy: person, voidReason: 'Duplicate entry', canVoid: false, canAttachReceipt: false }],
     }));
     expect(el.textContent).toContain('Over budget');
     expect(el.textContent).toContain('Duplicate entry');
     expect(labels(el)).not.toContain('Void');
+  });
+
+  it('offers receipt upload only when allowed and a download link once attached', () => {
+    const row = { id: 'e1', budgetId: 'b1', categoryId: 'c1', categoryName: 'Food', amount: 200, spentOn: '2026-12-01', description: 'Lunch', recordedBy: person,
+      recordedAt: '2026-12-01T10:00:00Z', voided: false, canVoid: false };
+    const withUpload = render(finance({ expenditures: [{ ...row, canAttachReceipt: true }] }));
+    expect(withUpload.querySelector('input[type=file]')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const attached = render(finance({ expenditures: [{ ...row, canAttachReceipt: false, receiptName: 'lunch.pdf' }] }));
+    expect(attached.querySelector('input[type=file]')).toBeNull();
+    expect(attached.textContent).toContain('Receipt: lunch.pdf');
   });
 
   it('shows a Decide button only when the budget says the caller may decide', () => {

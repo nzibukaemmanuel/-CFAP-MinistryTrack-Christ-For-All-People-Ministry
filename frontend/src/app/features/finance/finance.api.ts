@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { ApiResponse, PageResponse } from '../../core/models/api.models';
 import { PersonRef } from '../ministries/ministries.api';
 
@@ -15,6 +15,7 @@ export interface Budget {
 export interface Expenditure {
   id: string; budgetId: string; categoryId: string; categoryName: string; amount: number; spentOn: string; description: string; paymentReference?: string;
   overspendExplanation?: string; recordedBy: PersonRef; recordedAt: string; voided: boolean; voidedAt?: string; voidedBy?: PersonRef; voidReason?: string; canVoid: boolean;
+  receiptName?: string; canAttachReceipt: boolean;
 }
 export interface ActivityFinance {
   currency: string; activityId: string; activityTitle: string; estimatedBudget?: number; budgets: Budget[]; approved: number; spent: number; remaining: number;
@@ -46,6 +47,20 @@ export class FinanceApi {
   submitBudget(id: string): Observable<Budget> { return this.http.post<ApiResponse<Budget>>(`/api/v1/budgets/${id}/submit`, {}).pipe(unwrap()); }
   decide(id: string, outcome: 'APPROVE' | 'REJECT', approvedAmount: number | null, comments: string | null): Observable<Budget> {
     return this.http.post<ApiResponse<Budget>>(`/api/v1/budgets/${id}/decision`, { outcome, approvedAmount, comments }).pipe(unwrap());
+  }
+  attachReceipt(expenditureId: string, file: File): Observable<void> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<ApiResponse<void>>(`/api/v1/expenditures/${expenditureId}/receipt`, body).pipe(map(() => undefined));
+  }
+  downloadReceipt(e: Expenditure): Observable<Blob> {
+    return this.http.get(`/api/v1/expenditures/${e.id}/receipt`, { responseType: 'blob' }).pipe(tap(blob => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = e.receiptName ?? 'receipt'; link.rel = 'noopener';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }));
   }
   record(activityId: string, body: ExpenditureForm): Observable<Expenditure> { return this.http.post<ApiResponse<Expenditure>>(`/api/v1/activities/${activityId}/expenditures`, body).pipe(unwrap()); }
   voidExpenditure(id: string, reason: string): Observable<Expenditure> { return this.http.post<ApiResponse<Expenditure>>(`/api/v1/expenditures/${id}/void`, { reason }).pipe(unwrap()); }
