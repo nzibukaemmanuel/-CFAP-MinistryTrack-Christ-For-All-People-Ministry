@@ -1,7 +1,6 @@
 # Work log (autonomous session after Phase 10)
 
-Everything below is committed locally in small commits under the project owner's git identity. Nothing after the Phase 9 push
-(`c1ee91f`) has been pushed yet. Run `git log --oneline c1ee91f..HEAD` to see each change.
+Everything below is committed locally in small commits under the project owner's git identity. Everything up to `2647393` is pushed. Run `git log --oneline c1ee91f..HEAD` to see each change.
 
 ## What changed, in order
 1. **Phase 10 fixes found by the E2E suite**
@@ -31,7 +30,7 @@ Everything below is committed locally in small commits under the project owner's
 - Report attachments (storage layer is ready; table `report_attachments` exists).
 - Email delivery of notifications and per-user preferences (MailService exists for password reset only).
 - Virus scanning of uploads, shared rate limiter (Redis), independent penetration test, restore rehearsal.
-- Push to GitHub: you approved ("next"), but GitHub was unreachable from this machine (connection reset on every attempt). Run `git push origin main` when the network allows.
+- Pushed to GitHub (c1ee91f..2647393) after you said "next". The first attempts failed with a connection reset; a retry later succeeded.
 
 ## Verification at the end of this session
 Backend 90 tests, frontend 91 tests, Playwright 10 tests (against the rebuilt Docker stack).
