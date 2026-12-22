@@ -18,7 +18,7 @@ inside the compose network (`docker-compose.prod.yml` removes their published po
 3. Start: `docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production --profile scan up -d --build`
 4. Sign in with the bootstrap account, choose a new password, then remove the bootstrap variables from `.env.production`
    and re-run step 3.
-5. Put a TLS-terminating reverse proxy in front (Caddy, nginx or a cloud load balancer) forwarding to `127.0.0.1:18081`
+5. HTTPS: set `DOMAIN=ministry.christforallpeople.org` in `.env.production` and add `--profile https` to step 3. The bundled Caddy service (`ops/Caddyfile`) gets and renews the certificate automatically; ports 80 and 443 must reach the host. If you prefer your own proxy, put a TLS-terminating reverse proxy in front (Caddy, nginx or a cloud load balancer) forwarding to `127.0.0.1:18081`
    and setting `X-Forwarded-Proto: https`. Example Caddyfile: `ministry.christforallpeople.org { reverse_proxy 127.0.0.1:18081 }`.
    Add `Strict-Transport-Security` at the proxy once HTTPS works.
 
@@ -30,12 +30,10 @@ In-browser recording (camera and microphone) only works over https or on localho
 (history is never rewritten). Take a backup first.
 
 ## Backups and restore
-- `./backups/backup.sh` writes `backups/ministrytrack-<UTC timestamp>.sql.gz` and prunes dumps older than `KEEP_DAYS` (30).
-  Schedule it: `0 2 * * * cd /opt/ministrytrack && ./backups/backup.sh`. Copy dumps off the host (they contain personal
-  and financial data: encrypt them and restrict access).
-- `./backups/restore.sh <dump>` drops and recreates the database from a dump after typing `RESTORE`.
-  Rehearse a restore on a spare host before relying on it; the backup script was exercised on the development stack,
-  the restore script was reviewed but not run against live data.
+- `./backups/backup.sh` writes `backups/ministrytrack-<UTC timestamp>.sql.gz` (database) and `backups/ministrytrack-files-<UTC timestamp>.tar.gz` (uploaded documents and portal media), and prunes files older than `KEEP_DAYS` (30). Both are needed for a full restore.
+  Schedule it: `0 2 * * * cd /opt/ministrytrack && ./backups/backup.sh`. Copy the files off the host (they contain personal and financial data: encrypt them and restrict access).
+- `./backups/restore.sh <dump> [files-archive]` drops and recreates the database after typing `RESTORE`, and unpacks the files archive.
+  Rehearse with `RESTORE_DB=restore_check ./backups/restore.sh <dump>`: it loads into a throw-away database and never touches live data. This rehearsal was run on 2026-12-22 and all compared tables matched.
 
 ## Operations
 - Health: `GET /actuator/health/readiness` (used by the compose healthcheck).

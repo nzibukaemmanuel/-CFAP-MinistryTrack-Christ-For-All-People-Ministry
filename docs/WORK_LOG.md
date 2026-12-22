@@ -52,3 +52,4 @@ Backend 97 tests, frontend 96 tests, Playwright 10 tests (rebuilt Docker stack, 
 - Server-sent-events stream for notifications; header opens it while signed in. Department members are notified when an activity is approved; everyone when an event, announcement or live post is published.
 - Posted events (date, place) with photos, videos, audio and files; public events page and home show them.
 - Migration 020. Limits: live push is in memory (single backend instance); visitors who are not signed in are not pushed anything; no browser push or SMS.
+- Go-live pass (2026-12-22): backups now include uploaded files; restore rehearsed into a scratch database (counts matched); optional Caddy HTTPS profile; demo-account disable script; docs/GO_LIVE_CHECKLIST.md.

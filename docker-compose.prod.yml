@@ -41,3 +41,24 @@ services:
     deploy:
       resources:
         limits: { memory: 256m }
+
+  # HTTPS with an automatic certificate. Start with:  --profile https   and set DOMAIN=ministry.christforallpeople.org in .env.production
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: always
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy_data:
+  caddy_config:

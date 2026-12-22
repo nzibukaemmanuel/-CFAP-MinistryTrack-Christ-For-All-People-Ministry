@@ -49,7 +49,7 @@ Everything secret or environment-specific comes from environment variables; see 
 Profiles: `dev` (default) and `prod` (no defaults, Swagger disabled, secure cookies).
 
 ## Documentation
-[Implementation plan](docs/IMPLEMENTATION_PLAN.md) | [Architecture](docs/SYSTEM_ARCHITECTURE.md) | [Database](docs/DATABASE_DESIGN.md) | [API](docs/API_DOCUMENTATION.md) | [Deployment](docs/DEPLOYMENT.md) | [Security](docs/SECURITY.md) | [Testing](docs/TESTING.md) | [User guide](docs/USER_GUIDE.md)
+[Implementation plan](docs/IMPLEMENTATION_PLAN.md) | [Architecture](docs/SYSTEM_ARCHITECTURE.md) | [Database](docs/DATABASE_DESIGN.md) | [API](docs/API_DOCUMENTATION.md) | [Deployment](docs/DEPLOYMENT.md) | [Go-live checklist](docs/GO_LIVE_CHECKLIST.md) | [Security](docs/SECURITY.md) | [Testing](docs/TESTING.md) | [User guide](docs/USER_GUIDE.md)
 
 ## Security notes
 No credentials are committed. `.env` is git-ignored. Production must run behind HTTPS (terminate TLS at a reverse
