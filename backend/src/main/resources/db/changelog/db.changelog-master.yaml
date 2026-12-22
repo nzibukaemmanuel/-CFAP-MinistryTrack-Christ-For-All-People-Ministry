@@ -16,3 +16,4 @@ databaseChangeLog:
   - include: { file: changes/015-email-notification-preference.sql, relativeToChangelogFile: true }
   - include: { file: changes/016-admin-full-access.sql, relativeToChangelogFile: true }
   - include: { file: changes/017-department-wording.sql, relativeToChangelogFile: true }
+  - include: { file: changes/018-feedback.sql, relativeToChangelogFile: true }
